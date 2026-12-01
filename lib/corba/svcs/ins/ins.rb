@@ -47,6 +47,44 @@ module R2CORBA
       def report(msg)
         STDERR.puts msg if @options[:verbose]
       end
+
+      protected
+
+      def pidfile
+        @pidfile ||= File.join(@options[:piddir], 'ins.rb.pid')
+      end
+
+      def pidfile_exists?
+        File.exist?(self.pidfile)
+      end
+
+      # Returns [alive, pid]; pid is nil if the PID file is missing, unreadable
+      # or does not contain a valid (positive) process id.
+      def check_pidfile
+        pid = nil
+        begin
+          pid = Integer(File.read(self.pidfile).strip, 10)
+        rescue ::SystemCallError, ::IOError
+          STDERR.puts "ERROR: INS - failed to read PID file #{self.pidfile}"
+          return [false, nil]
+        rescue ::ArgumentError, ::TypeError
+          pid = nil
+        end
+        unless pid && pid > 0
+          STDERR.puts "ERROR: INS - invalid PID file #{self.pidfile}"
+          return [false, nil]
+        end
+
+        begin
+          Process.kill(0, pid)
+          return [true, pid]
+        rescue ::Errno::EPERM
+          # process exists but belongs to someone else
+          return [true, pid]
+        rescue ::SystemCallError
+          return [false, pid]
+        end
+      end
     end
 
     if IS_WIN32 || IS_JRUBY || !INS.daemons_installed
@@ -103,14 +141,17 @@ module R2CORBA
 
           rc, pid = self.check_pidfile
 
-          if pid
+          if rc
             report 'INS - signalling service'
             if IS_WIN32
-              Kernel.system("taskkill /PID #{pid} /F")
-              File.delete(self.pidfile)
+              Kernel.system('taskkill', '/PID', pid.to_s, '/F')
+              File.delete(self.pidfile) rescue nil
             else
               Process.kill(:TERM, pid) rescue nil
             end
+          elsif pid
+            report 'INS - service not running; removing stale PID file'
+            File.delete(self.pidfile) rescue nil
           end
         end
 
@@ -129,33 +170,6 @@ module R2CORBA
           end
         end
 
-        protected
-        def pidfile
-          @pidfile ||= File.join(@options[:piddir], 'ins.rb.pid')
-        end
-
-        def pidfile_exists?
-          File.exist?(self.pidfile)
-        end
-
-        def check_pidfile
-          pid = nil
-          begin
-            File.open(self.pidfile, 'r') do |f|
-              pid = f.read.to_i
-            end
-          rescue ::Exception
-            STDERR.puts "ERROR: INS - failed to read PID file #{self.pidfile}"
-            return [false, nil]
-          end
-
-          begin
-            Process.kill(0, pid)
-            return [true, pid]
-          rescue ::Exception
-            return [false, pid]
-          end
-        end
       end # Controller
     else
       # Service controller for *nix platforms
@@ -263,7 +277,7 @@ module R2CORBA
           else
             rc, pid = self.check_pidfile
 
-            if pid
+            if rc
               report 'INS - signalling service'
               Process.kill(:TERM, pid) rescue nil
             end
@@ -320,33 +334,6 @@ module R2CORBA
           Daemons.run_proc('ins.rb', daemon_opt) {}
         end
 
-        protected
-        def pidfile
-          @pidfile ||= File.join(@options[:piddir], 'ins.rb.pid')
-        end
-
-        def pidfile_exists?
-          File.exist?(self.pidfile)
-        end
-
-        def check_pidfile
-          pid = nil
-          begin
-            File.open(self.pidfile, 'r') do |f|
-              pid = f.read.to_i
-            end
-          rescue ::Exception
-            STDERR.puts "ERROR: INS - failed to read PID file #{self.pidfile}"
-            return [false, nil]
-          end
-
-          begin
-            Process.kill(0, pid)
-            return [true, pid]
-          rescue ::Exception
-            return [false, pid]
-          end
-        end
       end # Controller
     end
 
