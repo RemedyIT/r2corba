@@ -67,7 +67,7 @@ module R2CORBA
 
         begin
           self.orb_.object_to_string(obj.objref_)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -77,7 +77,7 @@ module R2CORBA
       def string_to_object(str)
         begin
           Object._wrap_native(self.orb_.string_to_object(str))
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -143,7 +143,7 @@ module R2CORBA
       def resolve_initial_references(identifier)
         begin
           Object._wrap_native(self.orb_.resolve_initial_references(identifier))
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -287,7 +287,7 @@ module R2CORBA
       def work_pending
         begin
           self.orb_.work_pending
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -296,7 +296,7 @@ module R2CORBA
       def perform_work
         begin
           self.orb_.perform_work
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -305,7 +305,7 @@ module R2CORBA
       def run
         begin
           self.orb_.run
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -315,7 +315,7 @@ module R2CORBA
       def shutdown(wait_for_completion = false)
         begin
           self.orb_.shutdown(wait_for_completion)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -324,7 +324,7 @@ module R2CORBA
       def destroy
         begin
           self.orb_.destroy
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
