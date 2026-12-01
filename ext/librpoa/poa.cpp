@@ -473,11 +473,11 @@ VALUE r2tao_POA_activate_object(VALUE self, VALUE servant)
     }
     catch (const PortableServer::POA::WrongPolicy& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
     }
     catch (const PortableServer::POA::ServantAlreadyActive& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_ServantAlreadyActive));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_ServantAlreadyActive));
     }
   }
   R2TAO_CATCH;
@@ -508,15 +508,15 @@ VALUE r2tao_POA_activate_object_with_id(VALUE self, VALUE oid, VALUE servant)
     }
     catch (const PortableServer::POA::WrongPolicy& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
     }
     catch (const PortableServer::POA::ServantAlreadyActive& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_ServantAlreadyActive));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_ServantAlreadyActive));
     }
     catch (const PortableServer::POA::ObjectAlreadyActive& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_ObjectAlreadyActive));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_ObjectAlreadyActive));
     }
   }
   R2TAO_CATCH;
@@ -557,11 +557,11 @@ VALUE r2tao_POA_deactivate_object(VALUE self, VALUE oid)
     }
     catch (const PortableServer::POA::WrongPolicy& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
     }
     catch (const PortableServer::POA::ObjectNotActive& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_ObjectNotActive));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_ObjectNotActive));
     }
   }
   R2TAO_CATCH;
@@ -582,7 +582,7 @@ VALUE r2tao_POA_create_reference(VALUE self, VALUE repoid)
     }
     catch (const PortableServer::POA::WrongPolicy& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
     }
   }
   R2TAO_CATCH;
@@ -603,7 +603,7 @@ VALUE r2tao_POA_create_reference_with_id(VALUE self, VALUE oid, VALUE repoid)
     }
     catch (const PortableServer::POA::WrongPolicy& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
     }
   }
   R2TAO_CATCH;
@@ -625,11 +625,11 @@ VALUE r2tao_POA_servant_to_id(VALUE self, VALUE servant)
     }
     catch (const PortableServer::POA::WrongPolicy& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
     }
     catch (const PortableServer::POA::ServantNotActive& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_ServantNotActive));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_ServantNotActive));
     }
   }
   R2TAO_CATCH;
@@ -651,11 +651,11 @@ VALUE r2tao_POA_servant_to_reference(VALUE self, VALUE servant)
     }
     catch (const PortableServer::POA::WrongPolicy& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
     }
     catch (const PortableServer::POA::ServantNotActive& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_ServantNotActive));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_ServantNotActive));
     }
   }
   R2TAO_CATCH;
@@ -676,15 +676,15 @@ VALUE r2tao_POA_reference_to_servant(VALUE self, VALUE obj)
     }
     catch (const PortableServer::POA::WrongPolicy& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
     }
     catch (const PortableServer::POA::ObjectNotActive& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_ObjectNotActive));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_ObjectNotActive));
     }
     catch (const PortableServer::POA::WrongAdapter& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_WrongAdapter));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_WrongAdapter));
     }
   }
   R2TAO_CATCH;
@@ -704,11 +704,11 @@ VALUE r2tao_POA_reference_to_id(VALUE self, VALUE obj)
     }
     catch (const PortableServer::POA::WrongPolicy& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
     }
     catch (const PortableServer::POA::WrongAdapter& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_WrongAdapter));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_WrongAdapter));
     }
   }
   R2TAO_CATCH;
@@ -729,11 +729,11 @@ VALUE r2tao_POA_id_to_servant(VALUE self, VALUE oid)
     }
     catch (const PortableServer::POA::WrongPolicy& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
     }
     catch (const PortableServer::POA::ObjectNotActive& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_ObjectNotActive));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_ObjectNotActive));
     }
   }
   R2TAO_CATCH;
@@ -753,11 +753,11 @@ VALUE r2tao_POA_id_to_reference(VALUE self, VALUE oid)
     }
     catch (const PortableServer::POA::WrongPolicy& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_WrongPolicy));
     }
     catch (const PortableServer::POA::ObjectNotActive& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_ObjectNotActive));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_ObjectNotActive));
     }
   }
   R2TAO_CATCH;
@@ -802,11 +802,11 @@ VALUE r2tao_POA_create_POA(VALUE self, VALUE name, VALUE poaman, VALUE policies)
     catch (const PortableServer::POA::InvalidPolicy& ex)
     {
       VALUE index = INT2NUM (ex.index);
-      rb_exc_raise (rb_class_new_instance (1, &index, r2tao_x_POA_InvalidPolicy));
+      throw R2TAO_RubyException (rb_class_new_instance (1, &index, r2tao_x_POA_InvalidPolicy));
     }
     catch (const PortableServer::POA::AdapterAlreadyExists& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_AdapterAlreadyExists));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_AdapterAlreadyExists));
     }
   }
   R2TAO_CATCH;
@@ -833,7 +833,7 @@ VALUE r2tao_POA_find_POA(VALUE self, VALUE name, VALUE activate)
     }
     catch (const PortableServer::POA::AdapterNonExistent& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POA_AdapterNonExistent));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POA_AdapterNonExistent));
     }
   }
   R2TAO_CATCH;
@@ -912,7 +912,7 @@ VALUE r2tao_POAManager_activate(VALUE self)
     }
     catch (const PortableServer::POAManager::AdapterInactive& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POAManager_AdapterInactive));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POAManager_AdapterInactive));
     }
   }
   R2TAO_CATCH;
@@ -952,7 +952,7 @@ VALUE r2tao_POAManager_hold_requests(VALUE self, VALUE wait_for_completion)
     }
     catch (const PortableServer::POAManager::AdapterInactive& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POAManager_AdapterInactive));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POAManager_AdapterInactive));
     }
   }
   R2TAO_CATCH;
@@ -992,7 +992,7 @@ VALUE r2tao_POAManager_discard_requests(VALUE self, VALUE wait_for_completion)
     }
     catch (const PortableServer::POAManager::AdapterInactive& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POAManager_AdapterInactive));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POAManager_AdapterInactive));
     }
   }
   R2TAO_CATCH;
@@ -1034,7 +1034,7 @@ VALUE r2tao_POAManager_deactivate(VALUE self, VALUE etherealize, VALUE wait_for_
     }
     catch (const PortableServer::POAManager::AdapterInactive& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, r2tao_x_POAManager_AdapterInactive));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, r2tao_x_POAManager_AdapterInactive));
     }
   }
   R2TAO_CATCH;

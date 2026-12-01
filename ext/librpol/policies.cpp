@@ -183,7 +183,7 @@ static VALUE rCORBA_ORB_create_policy(VALUE self, VALUE identifier, VALUE any)
     catch (const CORBA::PolicyError& ex)
     {
       VALUE reason = INT2NUM (ex.reason);
-      rb_exc_raise (rb_class_new_instance (1, &reason, r2tao_x_PolicyError));
+      throw R2TAO_RubyException (rb_class_new_instance (1, &reason, r2tao_x_PolicyError));
     }
   }
   R2TAO_CATCH;
@@ -334,7 +334,7 @@ VALUE r2tao_Object_set_policy_overrides(VALUE self, VALUE policies, VALUE set_or
       {
         rb_ary_push (rindices, ULONG2NUM (ex.indices[i]));
       }
-      rb_exc_raise (rb_class_new_instance (1, &rindices, r2tao_x_InvalidPolicies));
+      throw R2TAO_RubyException (rb_class_new_instance (1, &rindices, r2tao_x_InvalidPolicies));
     }
   }
   R2TAO_CATCH;
@@ -441,7 +441,7 @@ static VALUE r2tao_PolicyManager_set_policy_overrides(VALUE self, VALUE policies
       {
         rb_ary_push (rindices, ULONG2NUM (ex.indices[i]));
       }
-      rb_exc_raise (rb_class_new_instance (1, &rindices, r2tao_x_InvalidPolicies));
+      throw R2TAO_RubyException (rb_class_new_instance (1, &rindices, r2tao_x_InvalidPolicies));
     }
   }
   R2TAO_CATCH;

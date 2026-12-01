@@ -392,7 +392,7 @@ VALUE rCORBA_ORB_resolve_initial_references(VALUE self, VALUE _id)
     }
     catch (const CORBA::ORB::InvalidName& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, rb_const_get (r2corba_cORB, rb_intern ("InvalidName"))));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, rb_const_get (r2corba_cORB, rb_intern ("InvalidName"))));
     }
   }
   R2TAO_CATCH;
@@ -417,7 +417,7 @@ VALUE rCORBA_ORB_register_initial_reference(VALUE self, VALUE _id, VALUE _obj)
     }
     catch (const CORBA::ORB::InvalidName& ex)
     {
-      rb_exc_raise (rb_class_new_instance (0, 0, rb_const_get (r2corba_cORB, rb_intern ("InvalidName"))));
+      throw R2TAO_RubyException (rb_class_new_instance (0, 0, rb_const_get (r2corba_cORB, rb_intern ("InvalidName"))));
     }
   }
   R2TAO_CATCH;
