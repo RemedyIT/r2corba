@@ -245,22 +245,22 @@ ipv6=#{get_config('with-ipv6') ? 1 : 0}
           inst_extlibs.each do |extlib|
             inst_extlibs.each do |dep|
               dep_org = File.basename(dep, '.bundle') + so_ext
-              sh("install_name_tool -change #{dep_org} @rpath/#{File.basename(dep)} #{extlib}")
+              sh('install_name_tool', '-change', dep_org, "@rpath/#{File.basename(dep)}", extlib)
             end
             # add install directory as rpath; first delete rpath ignoring errors, next add the rpath
-            sh("install_name_tool -delete_rpath #{get_config('siterubyverarch')} #{extlib} >/dev/null 2>&1")
-            sh("install_name_tool -add_rpath #{get_config('siterubyverarch')} #{extlib}")
+            system('install_name_tool', '-delete_rpath', get_config('siterubyverarch'), extlib, [:out, :err] => File::NULL)
+            sh('install_name_tool', '-add_rpath', get_config('siterubyverarch'), extlib)
           end
           # dependencies on ACE+TAO libs
           inst_dylibs.each do |dylib|
             ACE_FILES.each do |dep|
-              command("install_name_tool -change lib#{dep + so_ext} @rpath/lib#{dep + so_ext} #{dylib}")
+              sh('install_name_tool', '-change', "lib#{dep + so_ext}", "@rpath/lib#{dep + so_ext}", dylib)
             end
             # add current dir and install dir as rpath entries; first delete rpath ignoring errors, next add the rpath
-            sh("install_name_tool -delete_rpath . #{dylib} >/dev/null 2>&1")
-            sh("install_name_tool -add_rpath . #{dylib}")
-            sh("install_name_tool -delete_rpath #{get_config('aceinstdir')} #{dylib} >/dev/null 2>&1")
-            sh("install_name_tool -add_rpath #{get_config('aceinstdir')} #{dylib}")
+            system('install_name_tool', '-delete_rpath', '.', dylib, [:out, :err] => File::NULL)
+            sh('install_name_tool', '-add_rpath', '.', dylib)
+            system('install_name_tool', '-delete_rpath', get_config('aceinstdir'), dylib, [:out, :err] => File::NULL)
+            sh('install_name_tool', '-add_rpath', get_config('aceinstdir'), dylib)
           end
         elsif !is_win32
           # create unversioned ACE+TAO lib symlinks

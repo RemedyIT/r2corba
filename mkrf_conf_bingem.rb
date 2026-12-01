@@ -35,7 +35,7 @@ end
 
 if defined?(JRUBY_VERSION)
 
-  unless system("ruby -S rake -- configure --jacorb-home=#{File.expand_path('ext')}")
+  unless system('ruby', '-S', 'rake', '--', 'configure', "--jacorb-home=#{File.expand_path('ext')}")
     $stderr.puts 'Failed to configure R2CORBA'
     exit(1)
   end

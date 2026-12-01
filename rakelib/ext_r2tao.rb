@@ -195,8 +195,10 @@ THE_END
           puts
         end
       end
-      FileUtils::Verbose.sh("rm -rf #{File.join(targetdir, 'ACE_wrappers')} && tar -xzf #{_fnm} -C #{targetdir}")
-      FileUtils::Verbose.sh("rm -f #{_fnm} && tar --format=gnu -czf #{_fnm} -C src ACE_wrappers")
+      FileUtils::Verbose.rm_rf(File.join(targetdir, 'ACE_wrappers'))
+      FileUtils::Verbose.sh('tar', '-xzf', _fnm, '-C', targetdir)
+      FileUtils::Verbose.rm_f(_fnm)
+      FileUtils::Verbose.sh('tar', '--format=gnu', '-czf', _fnm, '-C', 'src', 'ACE_wrappers')
     end
 
     def self.ext_shlibs

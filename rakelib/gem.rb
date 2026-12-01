@@ -132,7 +132,7 @@ module R2CORBA
         else
           rpath = "#{File.expand_path('ext')}:#{get_config('libdir')}"
           Dir['ext/*.so'].each do |extlib|
-            unless Rake.sh("#{R2CORBA::Config.rpath_patch} '#{rpath}' #{extlib}")
+            unless Rake.sh(*R2CORBA::Config.rpath_patch.split, rpath, extlib)
               raise 'Failed to patch RPATH for #{extlib}'
             end
           end
