@@ -100,7 +100,7 @@ void* R2taoLocator::thread_safe_unregister (void * arg)
   R2taoLocator* tloc = reinterpret_cast<R2taoLocator*> (arg);
 
   try {
-    tloc->inner_unregister ();
+    r2tao_protected_call ([tloc] () { tloc->inner_unregister (); });
   }
   catch (...) {
     return ::CORBA::UNKNOWN (0, CORBA::COMPLETED_MAYBE)._tao_duplicate ();
@@ -114,7 +114,10 @@ void* R2taoLocator::thread_safe_invoke (void * arg)
   ThreadSafeArg* tca = reinterpret_cast<ThreadSafeArg*> (arg);
 
   try {
-    return tca->locator_->inner_locate (tca->object_key_);
+    // never let a Ruby exception longjmp through TAO's upcall stack frames
+    char* rc = nullptr;
+    r2tao_protected_call ([tca, &rc] () { rc = tca->locator_->inner_locate (tca->object_key_); });
+    return rc;
   }
   catch (const CORBA::SystemException& ex) {
     tca->exception_ = true;

@@ -357,10 +357,73 @@ VALUE R2TAO_RBFuncall::invoke (VALUE rcvr)
   return this->_invoke (FuncArgList (rcvr, 0, 0));
 }
 
+namespace
+{
+  struct R2TAO_RbExcInfo
+  {
+    VALUE rexc_ {Qnil};
+    VALUE repo_id_ {Qnil};
+    CORBA::ULong minor_ {};
+    CORBA::ULong completed_ {};
+    bool is_sysex_ {};
+  };
+
+  VALUE r2tao_collect_exception_info (VALUE arg)
+  {
+    static ID interface_repository_id_ID = rb_intern ("_interface_repository_id");
+    static ID backtrace_ID = rb_intern ("backtrace");
+    static ID puts_ID = rb_intern ("puts");
+
+    R2TAO_RbExcInfo& info = *reinterpret_cast<R2TAO_RbExcInfo*> (arg);
+    if (rb_obj_is_kind_of (info.rexc_, r2tao_cSystemException) == Qtrue)
+    {
+      info.repo_id_ = rb_funcall (info.rexc_, interface_repository_id_ID, 0);
+      StringValueCStr (info.repo_id_);
+      info.minor_ = static_cast<CORBA::ULong> (NUM2ULONG (rb_iv_get (info.rexc_, "@minor")));
+      info.completed_ = static_cast<CORBA::ULong> (NUM2ULONG (rb_iv_get (info.rexc_, "@completed")));
+      info.is_sysex_ = true;
+    }
+    else
+    {
+      // report unexpected exceptions
+      VALUE bt = rb_funcall (info.rexc_, backtrace_ID, 0);
+      VALUE msg = rb_obj_as_string (info.rexc_);
+      VALUE bt_str = (RB_TYPE_P (bt, T_ARRAY) ? rb_ary_join (bt, rb_str_new_cstr ("\n")) : rb_str_new_cstr (""));
+      rb_funcall (rb_stderr, puts_ID, 2, msg, bt_str);
+    }
+    return Qnil;
+  }
+}
+
+R2TAO_EXPORT void r2tao_throw_corba_exception_for (VALUE rexc)
+{
+  R2TAO_RbExcInfo info;
+  info.rexc_ = rexc;
+  int state = 0;
+  rb_protect (r2tao_collect_exception_info, reinterpret_cast<VALUE> (&info), &state);
+  if (state)
+  {
+    rb_set_errinfo (Qnil);
+    throw ::CORBA::UNKNOWN (0, CORBA::COMPLETED_MAYBE);
+  }
+  RB_GC_GUARD (rexc);
+  if (info.is_sysex_)
+  {
+    std::unique_ptr<CORBA::SystemException> exc (
+        TAO::create_system_exception (RSTRING_PTR (info.repo_id_)));
+    RB_GC_GUARD (info.repo_id_);
+    if (exc)
+    {
+      exc->minor (info.minor_);
+      exc->completed (static_cast<CORBA::CompletionStatus> (info.completed_));
+      exc->_raise ();
+    }
+  }
+  throw ::CORBA::UNKNOWN (0, CORBA::COMPLETED_MAYBE);
+}
+
 VALUE R2TAO_RBFuncall::_invoke (const FuncArgs& fa)
 {
-  static ID interface_repository_id_ID = rb_intern ("_interface_repository_id");;
-
   this->ex_caught_ = false; // reset
 
   int invoke_state = 0;
@@ -373,40 +436,34 @@ VALUE R2TAO_RBFuncall::_invoke (const FuncArgs& fa)
     if (this->throw_on_ex_)
     {
       // handle exception
-      VALUE rexc = rb_gv_get ("$!");
-      if (rb_obj_is_kind_of(rexc, r2tao_cUserException) == Qtrue)
-      {
-        VALUE rextc = rb_eval_string ("R2CORBA::CORBA::Any.typecode_for_any ($!)");
-        if (rextc != Qnil)
+      VALUE rexc = rb_errinfo ();
+      rb_set_errinfo (Qnil);
+      std::unique_ptr<CORBA::Any> user_ex;
+      // converting the exception runs Ruby code; never let a Ruby exception
+      // escape from here as we may be running in TAO upcall context
+      r2tao_protected_call ([&] ()
         {
-          CORBA::Any _xval;
-          CORBA::TypeCode_ptr _xtc = r2corba_TypeCode_r2t (rextc);
-          r2tao_Ruby2Any(_xval, _xtc, rexc);
-          throw ::CORBA::UnknownUserException (_xval);
-        }
-      }
-
-      if (rb_obj_is_kind_of(rexc, r2tao_cSystemException) == Qtrue)
+          if (rb_obj_is_kind_of(rexc, r2tao_cUserException) == Qtrue)
+          {
+            static ID typecode_for_any_ID = rb_intern ("typecode_for_any");
+            VALUE rextc = rb_funcall (rb_eval_string ("R2CORBA::CORBA::Any"), typecode_for_any_ID, 1, rexc);
+            if (rextc != Qnil)
+            {
+              user_ex.reset (new CORBA::Any);
+              CORBA::TypeCode_ptr _xtc = r2corba_TypeCode_r2t (rextc);
+              r2tao_Ruby2Any(*user_ex, _xtc, rexc);
+            }
+          }
+        });
+      if (user_ex)
       {
-        VALUE rid = rb_funcall (rexc, interface_repository_id_ID, 0);
-        CORBA::SystemException* _exc = TAO::create_system_exception (RSTRING_PTR (rid));
-
-        _exc->minor (
-          static_cast<CORBA::ULong> (NUM2ULONG (rb_iv_get (rexc, "@minor"))));
-        _exc->completed (
-          static_cast<CORBA::CompletionStatus> (NUM2ULONG (rb_iv_get (rexc, "@completed"))));
-
-        std::unique_ptr<CORBA::SystemException> e_ptr(_exc);
-        _exc->_raise ();
+        throw ::CORBA::UnknownUserException (*user_ex);
       }
-      else
-      {
-        rb_eval_string ("STDERR.puts $!.to_s+\"\\n\"+$!.backtrace.join(\"\\n\")");
-        throw ::CORBA::UNKNOWN (0, CORBA::COMPLETED_MAYBE);
-      }
+      r2tao_throw_corba_exception_for (rexc);
     }
     else
     {
+      // keep $! for the caller to inspect (has_caught_exception())
       this->ex_caught_ = true;
     }
   }

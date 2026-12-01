@@ -979,7 +979,15 @@ void* R2CSigGuard::Signal::thread_safe_invoke (void * arg)
 {
   R2CSigGuard::Signal* sig = reinterpret_cast<R2CSigGuard::Signal*> (arg);
 
-  sig->inner_handler ();
+  // called from the reactor (upcall context); never let Ruby or C++
+  // exceptions escape from here
+  try
+  {
+    r2tao_protected_call ([sig] () { sig->inner_handler (); });
+  }
+  catch (...)
+  {
+  }
   return 0;
 }
 

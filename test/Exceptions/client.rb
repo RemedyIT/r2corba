@@ -102,6 +102,14 @@ begin
 
   assert 'ERROR', 99 == hello_obj.myResult
 
+  # a servant returning an invalid result must produce a system exception
+  # and leave the server operational
+  assert_except 'ERROR: expected system exception for invalid result', CORBA::SystemException do
+    hello_obj.bad_result
+  end
+
+  assert 'ERROR: server not operational after invalid result', 99 == hello_obj.myResult
+
   hello_obj.shutdown
 
   assert_not 'ERROR: Object is reported nil!', CORBA::is_nil(hello_obj)
