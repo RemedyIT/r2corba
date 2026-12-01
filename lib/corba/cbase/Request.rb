@@ -100,7 +100,7 @@ module R2CORBA
       def poll_response
         begin
           ret = self._poll_response
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
         @_args = self._get_arguments(@_args || []) if ret
@@ -110,7 +110,7 @@ module R2CORBA
       def get_response
         begin
           ret = self._get_response
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
         @_args = self._get_arguments(@_args || [])

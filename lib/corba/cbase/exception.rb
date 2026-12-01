@@ -61,5 +61,13 @@ module R2CORBA
   end # CORBA
 end # R2CORBA
 
-# NativeException mockup for JRuby compatibility
-NativeException = Exception
+module R2CORBA
+  # The shared (common) code rescues R2CORBA::NativeException to translate
+  # exceptions raised by the native (Java) ORB under JRuby. With TAO native
+  # errors are raised as Ruby CORBA exceptions directly, so this class is
+  # never raised and those rescue clauses are no-ops.
+  # NOTE: this used to define a top-level ::NativeException = ::Exception,
+  # which caught (and re-raised) Interrupt/SystemExit and polluted the global
+  # namespace other libraries use to detect JRuby.
+  class NativeException < ::StandardError; end
+end

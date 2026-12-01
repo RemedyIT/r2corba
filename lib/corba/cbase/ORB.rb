@@ -73,7 +73,7 @@ module R2CORBA
       def work_pending(timeout = nil)
         begin
           self.orb_.work_pending(timeout)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -82,7 +82,7 @@ module R2CORBA
       def perform_work(timeout = nil)
         begin
           self.orb_.perform_work(timeout)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -93,7 +93,7 @@ module R2CORBA
         if R2CORBA::TAO::RUBY_THREAD_SUPPORT
           begin
             self.orb_.run(timeout)
-          rescue ::NativeException
+          rescue R2CORBA::NativeException
             CORBA::Exception.native2r($!)
           end
         else
@@ -120,7 +120,7 @@ module R2CORBA
         def run_blocked(timeout = nil)
           begin
             self.orb_.run(timeout)
-          rescue ::NativeException
+          rescue R2CORBA::NativeException
             CORBA::Exception.native2r($!)
           end
         end
@@ -132,7 +132,7 @@ module R2CORBA
         if R2CORBA::TAO::RUBY_THREAD_SUPPORT or !@running
           begin
             self.orb_.shutdown(wait_for_completion)
-          rescue ::NativeException
+          rescue R2CORBA::NativeException
             CORBA::Exception.native2r($!)
           end
         else
