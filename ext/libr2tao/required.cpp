@@ -44,8 +44,10 @@ private:
     R2TAO_ObjectRegistry::registry_anchor_ = Data_Wrap_Struct (rb_cObject, 0, R2TAO_ObjectRegistry::registry_free, this);
     // prevent GC while Ruby lives
     rb_gc_register_address (&R2TAO_ObjectRegistry::registry_anchor_);
-    // create registry Hash
+    // create registry Hash; compare keys by identity so registration never
+    // depends on (or calls) user defined #hash/#eql? of servants etc.
     this->registry_ = rb_hash_new ();
+    rb_funcall (this->registry_, rb_intern ("compare_by_identity"), 0);
     // create an instance variable to hold registry (prevents GC since anchor is registered)
     rb_ivar_set (R2TAO_ObjectRegistry::registry_anchor_, rb_intern ("@registry_"), this->registry_);
     R2TAO_ObjectRegistry::has_singleton_ = true;
