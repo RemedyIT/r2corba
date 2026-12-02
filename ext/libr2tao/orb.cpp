@@ -114,9 +114,13 @@ private:
 
   static void init_ ();
 
+  // NOTE: ACE_Sig_Handler keeps its dispatch table in static storage and
+  // its destructor removes *all* registered handlers (resetting them to
+  // SIG_DFL), so a single, never destroyed instance is shared by all guards
+  static ACE_Sig_Handler& sig_handler ();
+
   CORBA::ORB_var  m_orb;
   bool m_signal_reactor;
-  ACE_Sig_Handler m_sig_handler;
   Notifier m_notifier;
   volatile sig_atomic_t m_signal_caught;
   volatile sig_atomic_t m_pending_any;
@@ -892,6 +896,12 @@ int R2CSigGuard::c_nsig = 0;
 std::unique_ptr<ACE_SIGACTION[]> R2CSigGuard::c_sa;
 std::vector<R2CSigGuard*> R2CSigGuard::c_guards;
 
+ACE_Sig_Handler& R2CSigGuard::sig_handler ()
+{
+  static ACE_Sig_Handler* handler_ = new ACE_Sig_Handler ();
+  return *handler_;
+}
+
 void R2CSigGuard::init_ ()
 {
   if (NIL_P(R2CSigGuard::c_signums))
@@ -951,7 +961,7 @@ void R2CSigGuard::route_signals_here ()
   {
     int signum = NUM2INT (rb_ary_entry (signum_arr, i));
     this->m_handles_int = this->m_handles_int || (signum == SIGINT);
-    m_sig_handler.register_handler (signum, this);
+    R2CSigGuard::sig_handler ().register_handler (signum, this);
   }
 
 #if defined (WIN32)
@@ -972,10 +982,14 @@ R2CSigGuard::~R2CSigGuard()
 #if defined (WIN32)
     c_sig_guard = nullptr;
 #endif
-    // last guard: restore the original signal handlers
+    // last guard: unregister and restore the original signal handlers
     for (int i=0; i<R2CSigGuard::c_nsig ;++i)
     {
       int signum = NUM2INT (rb_ary_entry (R2CSigGuard::c_signums, i));
+      if (R2CSigGuard::sig_handler ().handler (signum) == this)
+      {
+        R2CSigGuard::sig_handler ().remove_handler (signum);
+      }
       ACE_SIGACTION* sa = &(R2CSigGuard::c_sa.get ()[i]);
       ACE_OS::sigaction (signum, sa, 0);
     }
