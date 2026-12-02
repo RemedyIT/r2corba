@@ -56,6 +56,14 @@ extern R2TAO_EXPORT VALUE r2tao_nsCORBA_Native;
 
 extern R2TAO_EXPORT void r2tao_check_type(VALUE x, VALUE t);
 
+/*
+ * Create a Ruby String for a (narrow) CORBA string/char value received from
+ * the ORB. The String is tagged with R2CORBA::TAO.string_encoding when set,
+ * otherwise it is a binary (ASCII-8BIT) String (the historical behaviour).
+ */
+extern R2TAO_EXPORT VALUE r2tao_corba_str_new (const char* s, long len);
+extern R2TAO_EXPORT VALUE r2tao_corba_str_new_cstr (const char* s);
+
 extern R2TAO_EXPORT void r2tao_register_object(VALUE rbobj);
 
 extern R2TAO_EXPORT void r2tao_unregister_object(VALUE rbobj);

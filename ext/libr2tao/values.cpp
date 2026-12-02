@@ -2390,7 +2390,7 @@ VALUE r2tao_IStream_read_char (VALUE self)
     CORBA::Char val = 0;
     TAO_InputCDR::to_char  ch_ (val);
     strm >> ch_;
-    ret = rb_str_new (&val, 1);
+    ret = r2tao_corba_str_new (&val, 1);
   } R2TAO_CATCH;
   return ret;
 }
@@ -2612,7 +2612,7 @@ VALUE r2tao_IStream_read_string (VALUE self)
   R2TAO_TRY {
     strm >> val.out ();
   } R2TAO_CATCH;
-  ret = val.in () ? rb_str_new2 (val.in ()) : Qnil;
+  ret = val.in () ? r2tao_corba_str_new_cstr (val.in ()) : Qnil;
   return ret;
 }
 

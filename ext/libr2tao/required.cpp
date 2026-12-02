@@ -21,6 +21,8 @@
 #include "tao/DynamicInterface/Unknown_User_Exception.h"
 #include "tao/debug.h"
 #include <memory>
+#include <cstring>
+#include "ruby/encoding.h"
 
 #define RUBY_INVOKE_FUNC RUBY_ALLOC_FUNC
 
@@ -125,6 +127,40 @@ bool R2TAO_ObjectRegistry::has_singleton ()
 
 typedef ACE_Singleton<R2TAO_ObjectRegistry, ACE_Null_Mutex> R2TAO_OBJECTREGISTRY;
 
+//-------------------------------------------------------------------
+//  Encoding of strings received from the ORB
+//
+//===================================================================
+
+// nullptr: binary (ASCII-8BIT) Strings, the historical behaviour
+static rb_encoding* r2tao_string_encoding_ = nullptr;
+
+static VALUE r2tao_get_string_encoding (VALUE /*self*/)
+{
+  return r2tao_string_encoding_ ? rb_enc_from_encoding (r2tao_string_encoding_) : Qnil;
+}
+
+static VALUE r2tao_set_string_encoding (VALUE /*self*/, VALUE enc)
+{
+  r2tao_string_encoding_ = NIL_P (enc) ? nullptr : rb_to_encoding (enc);
+  return enc;
+}
+
+R2TAO_EXPORT VALUE r2tao_corba_str_new (const char* s, long len)
+{
+  VALUE str = rb_str_new (s, len);
+  if (r2tao_string_encoding_)
+  {
+    rb_enc_associate (str, r2tao_string_encoding_);
+  }
+  return str;
+}
+
+R2TAO_EXPORT VALUE r2tao_corba_str_new_cstr (const char* s)
+{
+  return r2tao_corba_str_new (s, static_cast<long> (std::strlen (s)));
+}
+
 #if defined(WIN32) && defined(_DEBUG)
 extern "C" R2TAO_EXPORT void Init_libr2taod()
 #else
@@ -153,6 +189,9 @@ extern "C" R2TAO_EXPORT void Init_libr2tao()
                    Qfalse
 #endif
                    );
+
+  rb_define_singleton_method (klass, "string_encoding", RUBY_METHOD_FUNC (r2tao_get_string_encoding), 0);
+  rb_define_singleton_method (klass, "string_encoding=", RUBY_METHOD_FUNC (r2tao_set_string_encoding), 1);
 
   r2tao_nsCORBA = rb_eval_string("::R2CORBA::CORBA");
 

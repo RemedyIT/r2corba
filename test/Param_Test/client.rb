@@ -94,6 +94,16 @@ begin
 
   assert "ERROR returning bounded string: #{bstr.inspect}", bstr == 'Hello bounded!'
 
+  ## string encoding (TAO)
+
+  if defined?(R2CORBA::TAO) && R2CORBA::TAO.respond_to?(:string_encoding=)
+    assert 'ERROR default string encoding not binary', hello_obj.get_string.encoding == Encoding::ASCII_8BIT
+    R2CORBA::TAO.string_encoding = Encoding::UTF_8
+    assert 'ERROR string encoding not applied', hello_obj.get_string.encoding == Encoding::UTF_8
+    assert 'ERROR string encoding not applied (bounded)', hello_obj.get_bounded_string.encoding == Encoding::UTF_8
+    R2CORBA::TAO.string_encoding = nil
+  end
+
   ## sequence test
 
   nums = hello_obj.numbers

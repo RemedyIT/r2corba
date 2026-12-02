@@ -1085,7 +1085,7 @@ VALUE r2tao_Sequence2Ruby(const CORBA::Any& _any, CORBA::TypeCode_ptr _tc, VALUE
             _tc,
             tmp))
       {
-        return rb_str_new ((char*)tmp->get_buffer (), (long)tmp->length ());
+        return r2tao_corba_str_new ((char*)tmp->get_buffer (), (long)tmp->length ());
       }
       break;
     }
@@ -1255,7 +1255,7 @@ R2TAO_EXPORT VALUE r2tao_Any2Ruby(const CORBA::Any& _any, CORBA::TypeCode_ptr _t
     {
       CORBA::Char val;
       _any >>= CORBA::Any::to_char (val);
-      return rb_str_new (&val, 1);
+      return r2tao_corba_str_new (&val, 1);
     }
     case CORBA::tk_octet:
     {
@@ -1279,13 +1279,13 @@ R2TAO_EXPORT VALUE r2tao_Any2Ruby(const CORBA::Any& _any, CORBA::TypeCode_ptr _t
         DynamicAny::DynAny_var da = r2tao_CreateDynAny (_any);
         CORBA::String_var str = da->get_string ();
         da->destroy ();
-        return str.in () ? rb_str_new2 (str.in ()) : Qnil;
+        return str.in () ? r2tao_corba_str_new_cstr (str.in ()) : Qnil;
       }
       else
       {
         const char *tmp;
         _any >>= tmp;
-        return tmp ? rb_str_new2 (tmp) : Qnil;
+        return tmp ? r2tao_corba_str_new_cstr (tmp) : Qnil;
       }
     }
     case CORBA::tk_wstring:
