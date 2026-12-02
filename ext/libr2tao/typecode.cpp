@@ -63,7 +63,7 @@ void r2tao_Init_Typecode()
 
   //rb_eval_string("puts 'r2tao_Init_Typecode start' if $VERBOSE");
 
-  r2corba_cTypeCode = rb_eval_string ("::R2CORBA::CORBA::TypeCode");
+  r2corba_cTypeCode = r2tao_pin (rb_eval_string ("::R2CORBA::CORBA::TypeCode"));
   k = r2tao_cTypeCode =
     rb_define_class_under (r2tao_nsCORBA_Native, "TypeCode", rb_cObject);
 

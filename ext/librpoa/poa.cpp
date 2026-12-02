@@ -106,11 +106,11 @@ extern "C" R2TAO_POA_EXPORT void Init_librpoa()
 
   if (r2tao_nsPOA) return;
 
-  r2tao_nsPortableServer = klass = rb_eval_string("::R2CORBA::PortableServer");
+  r2tao_nsPortableServer = klass = r2tao_pin (rb_eval_string("::R2CORBA::PortableServer"));
   rb_define_singleton_method(klass, "string_to_ObjectId", RUBY_METHOD_FUNC(r2tao_PS_string_to_ObjectId), 1);
   rb_define_singleton_method(klass, "ObjectId_to_string", RUBY_METHOD_FUNC(r2tao_PS_ObjectId_to_string), 1);
 
-  r2tao_nsPOA = klass = rb_eval_string("::R2CORBA::PortableServer::POA");
+  r2tao_nsPOA = klass = r2tao_pin (rb_eval_string("::R2CORBA::PortableServer::POA"));
 
   r2tao_x_POA_AdapterAlreadyExists = r2tao_pin (rb_const_get (r2tao_nsPOA, rb_intern ("AdapterAlreadyExists")));
   r2tao_x_POA_AdapterInactive = r2tao_pin (rb_const_get (r2tao_nsPOA, rb_intern ("AdapterInactive")));
@@ -144,7 +144,7 @@ extern "C" R2TAO_POA_EXPORT void Init_librpoa()
   rb_define_method(klass, "find_POA", RUBY_METHOD_FUNC(r2tao_POA_find_POA), 2);
   rb_define_method(klass, "id", RUBY_METHOD_FUNC(r2tao_POA_id), 0);
 
-  r2tao_nsPOAManager = klass = rb_eval_string("::R2CORBA::PortableServer::POAManager");
+  r2tao_nsPOAManager = klass = r2tao_pin (rb_eval_string("::R2CORBA::PortableServer::POAManager"));
 
   r2tao_x_POAManager_AdapterInactive = r2tao_pin (rb_const_get (r2tao_nsPOAManager, rb_intern ("AdapterInactive")));
 
@@ -158,7 +158,7 @@ extern "C" R2TAO_POA_EXPORT void Init_librpoa()
 
   new_ID = rb_intern ("new");
 
-  r2tao_cObjectId = rb_eval_string("::R2CORBA::PortableServer::ObjectId");
+  r2tao_cObjectId = r2tao_pin (rb_eval_string("::R2CORBA::PortableServer::ObjectId"));
   r2tao_nsPolicy = r2tao_pin (rb_eval_string ("R2CORBA::CORBA::Policy"));
 
   r2tao_init_Servant(); // in servant.cpp

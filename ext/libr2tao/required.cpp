@@ -182,7 +182,7 @@ extern "C" R2TAO_EXPORT void Init_libr2tao()
 #endif
                    );
 
-  r2tao_nsCORBA = rb_eval_string("::R2CORBA::CORBA");
+  r2tao_nsCORBA = r2tao_pin (rb_eval_string("::R2CORBA::CORBA"));
 
   r2tao_nsCORBA_Native = rb_define_module_under (r2tao_nsCORBA, "Native");
 

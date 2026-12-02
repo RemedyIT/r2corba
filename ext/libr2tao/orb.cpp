@@ -166,7 +166,7 @@ r2tao_Init_ORB()
   r2tao_Init_Object();
 
   // CORBA::ORB
-  r2corba_cORB = rb_eval_string ("::R2CORBA::CORBA::ORB");
+  r2corba_cORB = r2tao_pin (rb_eval_string ("::R2CORBA::CORBA::ORB"));
   // CORBA::Native::ORB
   klass = r2tao_cORB =
     rb_define_class_under (r2tao_nsCORBA_Native, "ORB", rb_cObject);

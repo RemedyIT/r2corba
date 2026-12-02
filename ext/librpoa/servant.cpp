@@ -70,7 +70,7 @@ void r2tao_init_Servant()
 {
   VALUE klass;
 
-  r2tao_cServant = klass = rb_eval_string("::R2CORBA::PortableServer::Servant");
+  r2tao_cServant = klass = r2tao_pin (rb_eval_string("::R2CORBA::PortableServer::Servant"));
   rb_define_alloc_func (r2tao_cServant, srv_alloc);
   rb_define_method(klass, "_default_POA", RUBY_METHOD_FUNC(r2tao_Servant_default_POA), 0);
   rb_define_method(klass, "_this", RUBY_METHOD_FUNC(r2tao_Servant_this), 0);
@@ -94,7 +94,7 @@ void r2tao_init_Servant()
 
   interface_repository_id_ID = rb_intern ("_interface_repository_id");
 
-  r2tao_cDynamicImp = klass = rb_eval_string("::R2CORBA::PortableServer::DynamicImplementation");
+  r2tao_cDynamicImp = klass = r2tao_pin (rb_eval_string("::R2CORBA::PortableServer::DynamicImplementation"));
   rb_define_alloc_func (r2tao_cDynamicImp, srv_alloc);
 
   invoke_ID = rb_intern ("invoke");

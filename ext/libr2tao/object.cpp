@@ -91,7 +91,7 @@ r2tao_Init_Object()
   objref_ID = rb_intern ("objref_");
 
   // CORBA::Object
-  r2corba_cObject = rb_eval_string ("::R2CORBA::CORBA::Object");
+  r2corba_cObject = r2tao_pin (rb_eval_string ("::R2CORBA::CORBA::Object"));
   // CORBA::Native::Object
   klass = r2tao_cObject =
     rb_define_class_under(r2tao_nsCORBA_Native, "Object", rb_cObject);
