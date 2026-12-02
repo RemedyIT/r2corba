@@ -412,6 +412,9 @@ R2TAO_EXPORT void r2tao_throw_corba_exception_for (VALUE rexc)
     std::unique_ptr<CORBA::SystemException> exc (
         TAO::create_system_exception (RSTRING_PTR (info.repo_id_)));
     RB_GC_GUARD (info.repo_id_);
+    if (TAO_debug_level > 9)
+      ACE_DEBUG ((LM_INFO, "R2TAO (%P|%t) - mapping Ruby system exception %C to CORBA\n",
+                           RSTRING_PTR (info.repo_id_)));
     if (exc)
     {
       exc->minor (info.minor_);
