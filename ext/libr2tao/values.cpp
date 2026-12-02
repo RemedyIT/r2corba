@@ -274,19 +274,19 @@ void r2tao_init_Values()
   /*
    * Define marshaling hooks for ValueBase
    */
-  r2tao_nsValueBase = k = rb_eval_string ("R2CORBA::CORBA::ValueBase");
+  r2tao_nsValueBase = k = r2tao_pin (rb_eval_string ("R2CORBA::CORBA::ValueBase"));
   rb_define_protected_method(k, "pre_marshal", RUBY_METHOD_FUNC(r2tao_Value_pre_marshal), 1);
   rb_define_protected_method(k, "post_marshal", RUBY_METHOD_FUNC(r2tao_Value_post_marshal), 1);
   rb_define_protected_method(k, "pre_unmarshal", RUBY_METHOD_FUNC(r2tao_Value_pre_unmarshal), 1);
   rb_define_protected_method(k, "post_unmarshal", RUBY_METHOD_FUNC(r2tao_Value_post_unmarshal), 1);
 
-  r2tao_cValueFactoryBase = k = rb_eval_string ("R2CORBA::CORBA::Portable::ValueFactoryBase");
+  r2tao_cValueFactoryBase = k = r2tao_pin (rb_eval_string ("R2CORBA::CORBA::Portable::ValueFactoryBase"));
 
   rb_define_singleton_method(k, "_register_value_factory", RUBY_METHOD_FUNC(r2tao_VFB_register_value_factory), 2);
   rb_define_singleton_method(k, "_unregister_value_factory", RUBY_METHOD_FUNC(r2tao_VFB_unregister_value_factory), 1);
   rb_define_singleton_method(k, "_lookup_value_factory", RUBY_METHOD_FUNC(r2tao_VFB_lookup_value_factory), 1);
 
-  r2tao_cBoxedValueBase = rb_eval_string ("R2CORBA::CORBA::Portable::BoxedValueBase");
+  r2tao_cBoxedValueBase = r2tao_pin (rb_eval_string ("R2CORBA::CORBA::Portable::BoxedValueBase"));
 }
 
 //-------------------------------------------------------------------

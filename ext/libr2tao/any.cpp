@@ -72,7 +72,7 @@ static ID value_ID;
 
 void r2tao_init_Any()
 {
-  r2tao_cAny = rb_eval_string ("R2CORBA::CORBA::Any");
+  r2tao_cAny = r2tao_pin (rb_eval_string ("R2CORBA::CORBA::Any"));
 
   get_type_ID = rb_intern ("get_type");
   typecode_for_value_ID = rb_intern ("typecode_for_value");

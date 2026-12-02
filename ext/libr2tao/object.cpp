@@ -130,7 +130,7 @@ r2tao_Init_Object()
   r2tao_OUT_ARG = NUM2INT (rb_eval_string ("R2CORBA::CORBA::ARG_OUT"));
 
   // R2CORBA::CORBA::Request
-  r2corba_nsRequest = rb_eval_string ("R2CORBA::CORBA::Request");
+  r2corba_nsRequest = r2tao_pin (rb_eval_string ("R2CORBA::CORBA::Request"));
   // create anonymous class for wrapping CORBA::Request
   klass = r2tao_cRequest = rb_class_new (rb_cObject);
   rb_global_variable (&r2tao_cRequest); // pin it down so GC doesn't get it
