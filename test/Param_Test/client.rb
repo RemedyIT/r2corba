@@ -88,6 +88,12 @@ begin
 
   assert 'ERROR setting message attribute', str == hello_obj.message
 
+  ## bounded string test (must return the actual string, not 'bound' bytes)
+
+  bstr = hello_obj.get_bounded_string
+
+  assert "ERROR returning bounded string: #{bstr.inspect}", bstr == 'Hello bounded!'
+
   ## sequence test
 
   nums = hello_obj.numbers

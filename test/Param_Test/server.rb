@@ -152,6 +152,10 @@ class MyHello < POA::Test::Hello
     'Hello there!'
   end
 
+  def get_bounded_string()
+    'Hello bounded!'
+  end
+
   def message()
     @msg
   end # of attribute get_message

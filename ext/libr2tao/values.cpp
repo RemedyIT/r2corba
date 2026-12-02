@@ -2608,11 +2608,11 @@ VALUE r2tao_IStream_read_string (VALUE self)
 {
   VALUE ret = Qnil;
   TAO_InputCDR &strm = *r2tao_InputStream_r2t(self);
-  CORBA::Char* val = nullptr;
+  CORBA::String_var val;
   R2TAO_TRY {
-    strm >> val;
+    strm >> val.out ();
   } R2TAO_CATCH;
-  ret = val ? rb_str_new2 (val) : Qnil;
+  ret = val.in () ? rb_str_new2 (val.in ()) : Qnil;
   return ret;
 }
 
@@ -2620,11 +2620,11 @@ VALUE r2tao_IStream_read_wstring (VALUE self)
 {
   VALUE ret = Qnil;
   TAO_InputCDR &strm = *r2tao_InputStream_r2t(self);
-  CORBA::WChar* val = nullptr;
+  CORBA::WString_var val;
   R2TAO_TRY {
-    strm >> val;
+    strm >> val.out ();
   } R2TAO_CATCH;
-  if (val == 0)
+  if (val.in () == nullptr)
     return Qnil;
   else
   {

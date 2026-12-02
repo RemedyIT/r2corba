@@ -147,6 +147,8 @@ module Test
 
     TString2 get_string();
 
+    TString128 get_bounded_string();
+
     attribute TString3 _Message;
 
     attribute TShortSeq Numbers;

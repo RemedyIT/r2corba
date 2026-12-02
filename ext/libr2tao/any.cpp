@@ -1273,9 +1273,13 @@ R2TAO_EXPORT VALUE r2tao_Any2Ruby(const CORBA::Any& _any, CORBA::TypeCode_ptr _t
     {
       if (_tc->length ()>0)
       {
-        char *tmp;
-        _any >>= CORBA::Any::to_string (tmp, _tc->length ());
-        return rb_str_new (tmp, (long)_tc->length ());
+        const char *tmp = nullptr;
+        if (!(_any >>= CORBA::Any::to_string (tmp, _tc->length ())) || tmp == nullptr)
+        {
+          return Qnil;
+        }
+        // the bound is the *maximum* length; copy the actual string only
+        return rb_str_new2 (tmp);
       }
       else
       {
