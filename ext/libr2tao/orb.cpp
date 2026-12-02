@@ -433,7 +433,7 @@ public:
   R2TAO_ORB_BlockedRegionCaller (CORBA::ORB_ptr orb, ACE_Time_Value& to)
     : orb_ (orb),
       timeout_ (std::addressof(to)) {}
-  virtual ~R2TAO_ORB_BlockedRegionCaller () noexcept(false);
+  virtual ~R2TAO_ORB_BlockedRegionCaller ();
 
   VALUE call (bool with_unblock=true);
 
@@ -442,6 +442,10 @@ public:
 
 protected:
   VALUE  execute ();
+
+  // rethrow a CORBA exception captured while the GVL was released;
+  // called from call() once the GVL has been reacquired
+  virtual void check_exception ();
 
   void  shutdown ();
 
@@ -453,29 +457,36 @@ protected:
   CORBA::Exception* corba_ex_ {};
 };
 
-R2TAO_ORB_BlockedRegionCaller::~R2TAO_ORB_BlockedRegionCaller() noexcept(false)
+R2TAO_ORB_BlockedRegionCaller::~R2TAO_ORB_BlockedRegionCaller()
+{
+  delete this->corba_ex_;
+}
+
+void R2TAO_ORB_BlockedRegionCaller::check_exception ()
 {
   if (this->exception_)
   {
-    if (corba_ex_)
+    this->exception_ = false;
+    std::unique_ptr<CORBA::Exception> e_ptr (this->corba_ex_);
+    this->corba_ex_ = nullptr;
+    if (e_ptr)
     {
-      std::unique_ptr<CORBA::Exception> e_ptr(corba_ex_);
-      corba_ex_->_raise ();
+      e_ptr->_raise ();
     }
-    else
-    {
-      throw ::CORBA::UNKNOWN ();
-    }
+    throw ::CORBA::UNKNOWN ();
   }
 }
 
 VALUE R2TAO_ORB_BlockedRegionCaller::call (bool with_unblock)
 {
+  VALUE rc = Qnil;
   if (with_unblock)
-    return r2tao_blocking_call_ex (R2TAO_ORB_BlockedRegionCaller::blocking_func_exec, this,
-                                   R2TAO_ORB_BlockedRegionCaller::unblock_func_exec, this);
+    rc = r2tao_blocking_call_ex (R2TAO_ORB_BlockedRegionCaller::blocking_func_exec, this,
+                                 R2TAO_ORB_BlockedRegionCaller::unblock_func_exec, this);
   else
-    return r2tao_blocking_call (R2TAO_ORB_BlockedRegionCaller::blocking_func_exec, this);
+    rc = r2tao_blocking_call (R2TAO_ORB_BlockedRegionCaller::blocking_func_exec, this);
+  this->check_exception ();
+  return rc;
 }
 
 VALUE R2TAO_ORB_BlockedRegionCaller::blocking_func_exec (void *arg)
@@ -544,41 +555,33 @@ public:
     : R2TAO_ORB_BlockedRegionCaller (orb), sg_(sg) {}
   R2TAO_ORB_BlockedWorkPending (R2CSigGuard& sg, CORBA::ORB_ptr orb, ACE_Time_Value& to)
     : R2TAO_ORB_BlockedRegionCaller (orb, to), sg_(sg) {}
-  virtual ~R2TAO_ORB_BlockedWorkPending () noexcept(false);
+  ~R2TAO_ORB_BlockedWorkPending () override = default;
 
 protected:
   VALUE do_exec () override;
+
+  void check_exception () override;
 
 private:
   R2CSigGuard& sg_;
 };
 
-R2TAO_ORB_BlockedWorkPending::~R2TAO_ORB_BlockedWorkPending() noexcept(false)
+void R2TAO_ORB_BlockedWorkPending::check_exception ()
 {
-  if (this->exception_)
+  try
   {
-    this->exception_ = false; // reset for base destructor
-    try {
-      if (corba_ex_)
-      {
-        std::unique_ptr<CORBA::Exception> e_ptr(corba_ex_);
-        corba_ex_->_raise ();
-      }
-      else
-      {
-        throw ::CORBA::UNKNOWN ();
-      }
+    R2TAO_ORB_BlockedRegionCaller::check_exception ();
+  }
+  catch (const CORBA::INTERNAL&)
+  {
+    // Fix; TAO throws CORBA::INTERNAL when work_pending
+    // returns with an EINTR error
+    if (!this->sg_.has_caught_signal ())
+    {
+      // propagate exception if no signal caught
+      throw;
     }
-    catch (const CORBA::INTERNAL& ex) {
-      // Fix; TAO throws CORBA::INTERNAL when work_pending
-      // returns with an EINTR error
-      if (!this->sg_.has_caught_signal ())
-      {
-        // propagate exception if no signal caught
-        throw;
-      }
-      // else ignore exception
-    }
+    // else ignore exception
   }
 }
 
