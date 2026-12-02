@@ -449,11 +449,22 @@ else # !win32
     attr_reader :pid
 
     def check_status
+      return false unless @exitstatus.nil?
+
       begin
-        tmp, @status = ::Process.waitpid2(@pid, ::Process::WNOHANG)
-        if tmp == @pid and @status.success? == false
-          @exitstatus = @status.exitstatus
-          return false
+        tmp, status = ::Process.waitpid2(@pid, ::Process::WNOHANG)
+        if tmp == @pid
+          @status = status
+          if status.exited?
+            @exitstatus = status.exitstatus
+            return false
+          elsif status.signaled?
+            # terminated by a signal (crash, abort, uncaught signal): this
+            # used to be reported as success
+            STDERR.puts "ERROR: process #{@pid} terminated by signal #{status.termsig}"
+            @exitstatus = 128 + status.termsig
+            return false
+          end
         end
         return true
       rescue Errno::ECHILD
@@ -468,7 +479,7 @@ else # !win32
 
     def is_running?; @exitstatus.nil?; end
 
-    def has_error?; !@status.nil? and (@status.success? == false); end
+    def has_error?; !@exitstatus.nil? and (@exitstatus != 0); end
 
     def stop
       ::Process.kill('SIGTERM', @pid)
