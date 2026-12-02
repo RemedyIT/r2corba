@@ -91,6 +91,10 @@ class MyHello < POA::Test::Hello
     @mycnt * 3
   end
 
+  def bad_result
+    'not a long'
+  end
+
   def shutdown()
     @orb.shutdown
   end
