@@ -970,7 +970,13 @@ int R2CSigGuard::handle_signal (int signum,
 
 int R2CSigGuard::Signal::handle_exception (ACE_HANDLE)
 {
-  r2tao_call_thread_safe (R2CSigGuard::Signal::thread_safe_invoke, this);
+  try
+  {
+    r2tao_call_thread_safe (R2CSigGuard::Signal::thread_safe_invoke, this);
+  }
+  catch (...)
+  {
+  }
   return 0;
 }
 

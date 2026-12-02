@@ -60,6 +60,11 @@ extern R2TAO_EXPORT void r2tao_register_object(VALUE rbobj);
 
 extern R2TAO_EXPORT void r2tao_unregister_object(VALUE rbobj);
 
+/*
+ * Call func(data) with the GVL held (acquiring it if needed).
+ * Throws CORBA::INTERNAL when called from a thread that was not created by
+ * Ruby, as such threads can never run Ruby code.
+ */
 extern R2TAO_EXPORT void* r2tao_call_thread_safe (void *(*func)(void *), void *data);
 extern R2TAO_EXPORT VALUE r2tao_blocking_call (VALUE (*func)(void*), void*data);
 extern R2TAO_EXPORT VALUE r2tao_blocking_call_ex (VALUE (*func)(void*), void*data,

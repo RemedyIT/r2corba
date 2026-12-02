@@ -62,7 +62,14 @@ public:
   ~R2taoLocator()
   {
     // unregister to allow GC; mind GVL
-    r2tao_call_thread_safe (R2taoLocator::thread_safe_unregister, this);
+    // destructor; must not throw
+    try
+    {
+      r2tao_call_thread_safe (R2taoLocator::thread_safe_unregister, this);
+    }
+    catch (...)
+    {
+    }
   }
 
   char * locate (const char * object_key) override;
