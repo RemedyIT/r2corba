@@ -1273,13 +1273,13 @@ R2TAO_EXPORT VALUE r2tao_Any2Ruby(const CORBA::Any& _any, CORBA::TypeCode_ptr _t
     {
       if (_tc->length ()>0)
       {
-        const char *tmp = nullptr;
-        if (!(_any >>= CORBA::Any::to_string (tmp, _tc->length ())) || tmp == nullptr)
-        {
-          return Qnil;
-        }
-        // the bound is the *maximum* length; copy the actual string only
-        return rb_str_new2 (tmp);
+        // NOTE: extracting with CORBA::Any::to_string fails for Anys with
+        // an aliased bounded string TypeCode (e.g. DII results) and the
+        // bound is the *maximum* length, not the actual length; use DynAny
+        DynamicAny::DynAny_var da = r2tao_CreateDynAny (_any);
+        CORBA::String_var str = da->get_string ();
+        da->destroy ();
+        return str.in () ? rb_str_new2 (str.in ()) : Qnil;
       }
       else
       {
