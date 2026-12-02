@@ -159,8 +159,15 @@ if defined?(JRUBY_VERSION)
         def self.wait(pid)
           begin
             tmp, status = ::Process.waitpid2(pid, ::Process::WNOHANG)
-            if tmp == pid and status.success? != nil
-              return [pid, status.success? ? 0 : status.exitstatus]
+            if tmp == pid
+              if status.exited?
+                return [pid, status.exitstatus]
+              elsif status.signaled?
+                # terminated by a signal (crash, abort, uncaught signal): this
+                # used to be reported as success
+                STDERR.puts "ERROR: process #{pid} terminated by signal #{status.termsig}"
+                return [pid, 128 + status.termsig]
+              end
             end
             return [nil, 0]
           rescue Errno::ECHILD
