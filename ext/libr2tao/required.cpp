@@ -21,7 +21,6 @@
 #include "tao/DynamicInterface/Unknown_User_Exception.h"
 #include "tao/debug.h"
 #include <memory>
-#include <cstring>
 #include "ruby/encoding.h"
 
 #define RUBY_INVOKE_FUNC RUBY_ALLOC_FUNC
@@ -158,7 +157,12 @@ R2TAO_EXPORT VALUE r2tao_corba_str_new (const char* s, long len)
 
 R2TAO_EXPORT VALUE r2tao_corba_str_new_cstr (const char* s)
 {
-  return r2tao_corba_str_new (s, static_cast<long> (std::strlen (s)));
+  VALUE str = rb_str_new_cstr (s);
+  if (r2tao_string_encoding_)
+  {
+    rb_enc_associate (str, r2tao_string_encoding_);
+  }
+  return str;
 }
 
 #if defined(WIN32) && defined(_DEBUG)
