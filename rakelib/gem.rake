@@ -101,7 +101,7 @@ t_ = file File.join('pkg', "#{R2CORBA::Gem.gem_name('r2corba', R2CORBA::R2CORBA_
     gem.require_paths = %w{lib}
     gem.executables = %w{ridlc rins r2corba}
     gem.required_ruby_version = '>= 2.5'
-    gem.licenses = ['Nonstandard', 'DOC', 'GPL-2.0']
+    gem.licenses = ['Nonstandard', 'DOC']
     gem.require_paths << 'ext'
     gem.add_dependency 'ridl', '~> 2.8'
     gem.add_dependency 'rake', '>= 12.3.3'
@@ -185,11 +185,12 @@ t_ = file File.join('pkg', "#{R2CORBA::Gem.gem_name('r2corba', R2CORBA::R2CORBA_
       if defined?(JRUBY_VERSION)
         gem.require_paths << 'jacorb/lib'
         gem.required_ruby_version = '>= 2.5'
-        gem.licenses = ['Nonstandard', 'GPL-2.0']
+        # bundles the JacORB jars (GNU LGPL v2, see LICENSE.jacorb)
+        gem.licenses = ['Nonstandard', 'LGPL-2.0-only']
       else
         gem.files << File.join('ext', '.keep') unless ENV['FULL_BINGEM'] # to force installation of ext folder if libs are left out
         gem.required_ruby_version = '>= 2.5'
-        gem.licenses = ['Nonstandard', 'DOC', 'GPL-2.0']
+        gem.licenses = ['Nonstandard', 'DOC']
         gem.require_paths << 'ext'
       end
       gem.add_dependency 'ridl', '~> 2.8'
