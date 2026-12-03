@@ -102,6 +102,15 @@ begin
     hello2_obj = Test::Hello._narrow(obj)
   end
 
+  unless defined?(JRUBY_VERSION)
+    # object reference equality compares the native references
+    same_obj = hello2_obj
+    assert 'object reference not equal to itself', hello2_obj == same_obj
+    other_obj = Test::Hello._narrow(orb.string_to_object(OPTIONS[:iorfile]))
+    assert 'distinct object references compare equal', !(hello2_obj == other_obj)
+    assert 'object reference equal to nil', !(hello2_obj == nil)
+  end
+
   hello2_obj.shutdown
 
 ensure

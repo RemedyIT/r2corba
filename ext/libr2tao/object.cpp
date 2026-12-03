@@ -407,10 +407,11 @@ ri_CORBA_Object_equal(VALUE self, VALUE that)
 {
   CORBA::Object_ptr obj1, obj2;
 
-  r2tao_check_type(that, r2tao_cObject);
+  if (rb_obj_is_kind_of(that, r2tao_cObject) != Qtrue)
+    return Qfalse;
 
   Data_Get_Struct(self, CORBA::Object, obj1);
-  Data_Get_Struct(self, CORBA::Object, obj2);
+  Data_Get_Struct(that, CORBA::Object, obj2);
   return (obj1 == obj2) ? Qtrue : Qfalse;
 }
 
