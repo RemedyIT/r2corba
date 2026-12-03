@@ -111,11 +111,6 @@ jobs:
       with:
         repository: RemedyIT/ridl
         path: ${{ env.RIDL_ROOT }}
-    - name: Add Repo ${{ matrix.Repo }}
-      run: |
-        wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key|sudo apt-key add -
-        sudo apt-add-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ ${{ matrix.Repo }} main"
-      if: matrix.Repo != ''
     - name: Add packages
       run: |
         sudo apt-get --yes update
@@ -128,15 +123,12 @@ jobs:
     - name: Run rake configure
       run: |
         rake configure
-      shell: pwsh
     - name: Run rake build
       run: |
         rake build
-      shell: pwsh
     - name: Run rake test
       run: |
         rake test
-      shell: pwsh
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v4
       if: matrix.feature == 'CodeQL'
