@@ -55,6 +55,62 @@
 #include "tao/ORB_Core.h"
 #include "ace/Dynamic_Service.h"
 #include <cstring>
+#include <limits>
+#include <type_traits>
+
+namespace
+{
+  // Conversion errors are reported as CORBA::BAD_PARAM (C++ exception) like
+  // CHECK_RTYPE does, so they map to a proper CORBA exception on both the
+  // client and the server (upcall) side instead of silently truncating.
+  [[noreturn]] void r2tao_bad_param ()
+  {
+    throw ::CORBA::BAD_PARAM (0, CORBA::COMPLETED_NO);
+  }
+
+  bool r2tao_num_negative (VALUE v)
+  {
+    if (FIXNUM_P (v))
+      return FIX2LONG (v) < 0;
+    return RTEST (rb_funcall (v, '<', 1, INT2FIX (0)));
+  }
+
+  // range checked Ruby numeric -> CORBA integral type conversion
+  template <typename T>
+  T r2tao_num2int (VALUE v)
+  {
+    static_assert (std::is_integral<T>::value, "integral type required");
+    if (std::is_signed<T>::value)
+    {
+      LONG_LONG const x = NUM2LL (v);
+      if (x < static_cast<LONG_LONG> (std::numeric_limits<T>::min ()) ||
+          x > static_cast<LONG_LONG> (std::numeric_limits<T>::max ()))
+        r2tao_bad_param ();
+      return static_cast<T> (x);
+    }
+    else
+    {
+      if (r2tao_num_negative (v))
+        r2tao_bad_param ();
+      unsigned LONG_LONG const x = NUM2ULL (v);
+      if (x > static_cast<unsigned LONG_LONG> (std::numeric_limits<T>::max ()))
+        r2tao_bad_param ();
+      return static_cast<T> (x);
+    }
+  }
+
+  // checked Ruby String -> NUL terminated C string for (bounded) CORBA strings
+  const char* r2tao_str2cstr (VALUE& v, CORBA::ULong bound)
+  {
+    CHECK_RTYPE(v, T_STRING);
+    long const len = RSTRING_LEN (v);
+    if (std::memchr (RSTRING_PTR (v), '\0', static_cast<size_t> (len)) != nullptr)
+      r2tao_bad_param (); // embedded NUL would silently truncate the string
+    if (bound > 0 && static_cast<unsigned long> (len) > bound)
+      r2tao_bad_param ();
+    return rb_string_value_cstr (&v);
+  }
+}
 
 #define RUBY_INVOKE_FUNC RUBY_ALLOC_FUNC
 
@@ -241,6 +297,11 @@ void r2tao_Ruby2Sequence(CORBA::Any& _any, CORBA::TypeCode_ptr _tc, VALUE rarr)
         alen = static_cast<unsigned long> (RARRAY_LEN (rarr));
         break;
     }
+    // bounded sequence?
+    if (_tc->length () > 0 && alen > _tc->length ())
+    {
+      throw ::CORBA::BAD_PARAM (0, CORBA::COMPLETED_NO);
+    }
   }
 
   switch (_ctc->kind ())
@@ -252,7 +313,7 @@ void r2tao_Ruby2Sequence(CORBA::Any& _any, CORBA::TypeCode_ptr _tc, VALUE rarr)
       for (CORBA::ULong l=0; l<alen ;++l)
       {
         VALUE el = rb_ary_entry (rarr, l);
-        tmp[l] = (CORBA::Short)NUM2INT (el);
+        tmp[l] = r2tao_num2int<CORBA::Short> (el);
       }
       _any <<= tmp;
       return;
@@ -264,7 +325,7 @@ void r2tao_Ruby2Sequence(CORBA::Any& _any, CORBA::TypeCode_ptr _tc, VALUE rarr)
       for (CORBA::ULong l=0; l<alen ;++l)
       {
         VALUE el = rb_ary_entry (rarr, l);
-        tmp[l] = (CORBA::Long)NUM2LONG (el);
+        tmp[l] = r2tao_num2int<CORBA::Long> (el);
       }
       _any <<= tmp;
       return;
@@ -276,7 +337,7 @@ void r2tao_Ruby2Sequence(CORBA::Any& _any, CORBA::TypeCode_ptr _tc, VALUE rarr)
       for (CORBA::ULong l=0; l<alen ;++l)
       {
         VALUE el = rb_ary_entry (rarr, l);
-        tmp[l] = (CORBA::UShort)NUM2UINT (el);
+        tmp[l] = r2tao_num2int<CORBA::UShort> (el);
       }
       _any <<= tmp;
       return;
@@ -288,7 +349,7 @@ void r2tao_Ruby2Sequence(CORBA::Any& _any, CORBA::TypeCode_ptr _tc, VALUE rarr)
       for (CORBA::ULong l=0; l<alen ;++l)
       {
         VALUE el = rb_ary_entry (rarr, l);
-        tmp[l] = (CORBA::ULong)NUM2ULONG (el);
+        tmp[l] = r2tao_num2int<CORBA::ULong> (el);
       }
       _any <<= tmp;
       return;
@@ -300,7 +361,7 @@ void r2tao_Ruby2Sequence(CORBA::Any& _any, CORBA::TypeCode_ptr _tc, VALUE rarr)
       for (CORBA::ULong l=0; l<alen ;++l)
       {
         VALUE el = rb_ary_entry (rarr, l);
-        tmp[l] = (CORBA::LongLong)NUM2LL (el);
+        tmp[l] = r2tao_num2int<CORBA::LongLong> (el);
       }
       _any <<= tmp;
       return;
@@ -312,7 +373,7 @@ void r2tao_Ruby2Sequence(CORBA::Any& _any, CORBA::TypeCode_ptr _tc, VALUE rarr)
       for (CORBA::ULong l=0; l<alen ;++l)
       {
         VALUE el = rb_ary_entry (rarr, l);
-        tmp[l] = (CORBA::ULongLong)NUM2ULL (el);
+        tmp[l] = r2tao_num2int<CORBA::ULongLong> (el);
       }
       _any <<= tmp;
       return;
@@ -396,7 +457,7 @@ void r2tao_Ruby2Sequence(CORBA::Any& _any, CORBA::TypeCode_ptr _tc, VALUE rarr)
       for (CORBA::ULong l=0; l<alen ;++l)
       {
         VALUE el = rb_ary_entry (rarr, l);
-        tmp[l] = (CORBA::WChar)NUM2INT (el);
+        tmp[l] = r2tao_num2int<CORBA::WChar> (el);
       }
       _any <<= tmp;
       return;
@@ -456,37 +517,37 @@ R2TAO_EXPORT void r2tao_Ruby2Any(CORBA::Any& _any, CORBA::TypeCode_ptr _tc, VALU
     }
     case CORBA::tk_short:
     {
-      CORBA::Short val = NIL_P(rval) ? 0 : NUM2INT (rval);
+      CORBA::Short val = NIL_P(rval) ? 0 : r2tao_num2int<CORBA::Short> (rval);
       _any <<= val;
       return;
     }
     case CORBA::tk_long:
     {
-      CORBA::Long val = NIL_P (rval) ? 0 : NUM2LONG (rval);
+      CORBA::Long val = NIL_P (rval) ? 0 : r2tao_num2int<CORBA::Long> (rval);
       _any <<= val;
       return;
     }
     case CORBA::tk_ushort:
     {
-      CORBA::UShort val = NIL_P (rval) ? 0 : NUM2UINT (rval);
+      CORBA::UShort val = NIL_P (rval) ? 0 : r2tao_num2int<CORBA::UShort> (rval);
       _any <<= val;
       return;
     }
     case CORBA::tk_ulong:
     {
-      CORBA::ULong val = NIL_P (rval) ? 0 : NUM2ULONG (rval);
+      CORBA::ULong val = NIL_P (rval) ? 0 : r2tao_num2int<CORBA::ULong> (rval);
       _any <<= val;
       return;
     }
     case CORBA::tk_longlong:
     {
-      CORBA::LongLong val = NIL_P (rval) ? 0 : NUM2LL (rval);
+      CORBA::LongLong val = NIL_P (rval) ? 0 : r2tao_num2int<CORBA::LongLong> (rval);
       _any <<= val;
       return;
     }
     case CORBA::tk_ulonglong:
     {
-      CORBA::ULongLong val = NIL_P (rval) ? 0 : NUM2ULL (rval);
+      CORBA::ULongLong val = NIL_P (rval) ? 0 : r2tao_num2int<CORBA::ULongLong> (rval);
       _any <<= val;
       return;
     }
@@ -528,13 +589,13 @@ R2TAO_EXPORT void r2tao_Ruby2Any(CORBA::Any& _any, CORBA::TypeCode_ptr _tc, VALU
     }
     case CORBA::tk_octet:
     {
-      CORBA::Octet  val = NIL_P (rval) ? 0 : NUM2UINT (rval);
+      CORBA::Octet  val = NIL_P (rval) ? 0 : r2tao_num2int<CORBA::Octet> (rval);
       _any <<= CORBA::Any::from_octet (val);
       return;
     }
     case CORBA::tk_wchar:
     {
-      CORBA::WChar val = NIL_P (rval) ? 0 : NUM2UINT (rval);
+      CORBA::WChar val = NIL_P (rval) ? 0 : r2tao_num2int<CORBA::WChar> (rval);
       _any <<= CORBA::Any::from_wchar (val);
       return;
     }
@@ -546,8 +607,7 @@ R2TAO_EXPORT void r2tao_Ruby2Any(CORBA::Any& _any, CORBA::TypeCode_ptr _tc, VALU
       }
       else
       {
-        CHECK_RTYPE(rval, T_STRING);
-        _any <<= RSTRING_PTR (rval);
+        _any <<= r2tao_str2cstr (rval, _tc->length ());
       }
       return;
     }
@@ -561,10 +621,14 @@ R2TAO_EXPORT void r2tao_Ruby2Any(CORBA::Any& _any, CORBA::TypeCode_ptr _tc, VALU
       {
         CHECK_RTYPE(rval, T_ARRAY);
         CORBA::ULong alen = static_cast<unsigned long> (RARRAY_LEN (rval));
+        if (_tc->length () > 0 && alen > _tc->length ())
+        {
+          throw ::CORBA::BAD_PARAM (0, CORBA::COMPLETED_NO);
+        }
         CORBA::WString_var ws = CORBA::wstring_alloc (alen+1);
         for (CORBA::ULong l=0; l<alen ;++l)
         {
-          ws[l] = static_cast<CORBA::WChar> (NUM2INT (rb_ary_entry (rval, l)));
+          ws[l] = r2tao_num2int<CORBA::WChar> (rb_ary_entry (rval, l));
         }
         ws[alen] = static_cast<CORBA::WChar> (0);
         _any <<= ws;
@@ -578,7 +642,7 @@ R2TAO_EXPORT void r2tao_Ruby2Any(CORBA::Any& _any, CORBA::TypeCode_ptr _tc, VALU
 
       if (!NIL_P (rval))
       {
-        das->set_as_ulong (NUM2ULONG (rval));
+        das->set_as_ulong (r2tao_num2int<CORBA::ULong> (rval));
       }
 
       CORBA::Any_var av = das->to_any ();
