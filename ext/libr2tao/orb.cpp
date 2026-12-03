@@ -21,6 +21,8 @@
 #include "ace/Signal.h"
 #include "ace/Sig_Handler.h"
 #include <memory>
+#include <vector>
+#include <algorithm>
 
 #define RUBY_INVOKE_FUNC RUBY_ALLOC_FUNC
 
@@ -54,52 +56,76 @@ static VALUE rCORBA_ORB_register_value_factory(VALUE self, VALUE id, VALUE facto
 static VALUE rCORBA_ORB_unregister_value_factory(VALUE self, VALUE id);
 static VALUE rCORBA_ORB_lookup_value_factory(VALUE self, VALUE id);
 
+/*
+ * Routes signals arriving while the ORB is running (GVL released) to the
+ * Ruby signal handlers.
+ *
+ * - The OS level signal dispositions are saved and replaced only by the
+ *   outermost active guard and restored when the last active guard goes
+ *   away, so nested or concurrent guards (multiple threads/ORBs running)
+ *   cannot lose the original (Ruby) handlers.
+ * - The most recently created active guard receives the signals; when it
+ *   goes away the signals are re-routed to the next active guard.
+ * - Nothing is allocated in signal context: signals are recorded in a
+ *   flag array and (optionally) the ORB reactor is woken up with a
+ *   preallocated notification handler.
+ * Guards are only created/destroyed with the GVL held.
+ */
 class R2CSigGuard : public ACE_Event_Handler
 {
 public:
   R2CSigGuard(CORBA::ORB_ptr orb, bool signal_reactor = true);
-  virtual ~R2CSigGuard();
+  ~R2CSigGuard() override;
 
-  virtual int handle_signal (int signum,
-                             siginfo_t * = nullptr,
-                             ucontext_t * = nullptr);
+  int handle_signal (int signum,
+                     siginfo_t * = nullptr,
+                     ucontext_t * = nullptr) override;
 
-  bool has_caught_signal () { return this->m_signal_caught; }
+  bool has_caught_signal () { return this->m_signal_caught != 0; }
+
+#if defined (WIN32)
+  static R2CSigGuard* c_sig_guard;
+#endif
 
 private:
-  class Signal : public ACE_Event_Handler
+  class Notifier : public ACE_Event_Handler
   {
   public:
-    Signal(int signum) : m_signum (signum) {}
-    ~Signal() override = default;
+    explicit Notifier (R2CSigGuard& guard) : m_guard (guard) {}
+    ~Notifier() override = default;
 
     int handle_exception (ACE_HANDLE fd = ACE_INVALID_HANDLE) override;
 
   private:
-    int inner_handler ();
-
     static void* thread_safe_invoke (void * arg);
 
-    int m_signum;
+    R2CSigGuard& m_guard;
   };
+
+  // dispatch recorded signals to Ruby (GVL required)
+  void dispatch_pending ();
+
+  void route_signals_here ();
 
   static VALUE c_signums;
   static int c_nsig;
-  static std::unique_ptr<ACE_SIGACTION> c_sa;
+  static std::unique_ptr<ACE_SIGACTION[]> c_sa;
+  static std::vector<R2CSigGuard*> c_guards;
 
   static void init_ ();
 
+  // NOTE: ACE_Sig_Handler keeps its dispatch table in static storage and
+  // its destructor removes *all* registered handlers (resetting them to
+  // SIG_DFL), so a single, never destroyed instance is shared by all guards
+  static ACE_Sig_Handler& sig_handler ();
+
   CORBA::ORB_var  m_orb;
   bool m_signal_reactor;
-  ACE_Sig_Handler m_sig_handler;
-  std::unique_ptr<Signal> m_signal;
-  bool m_signal_caught;
-#if defined (WIN32)
-  R2CSigGuard*    m_prev_guard;
-
-public:
-  static R2CSigGuard* c_sig_guard;
-#endif
+  Notifier m_notifier;
+  volatile sig_atomic_t m_signal_caught;
+  volatile sig_atomic_t m_pending_any;
+  volatile sig_atomic_t m_pending[ACE_NSIG];
+  bool m_handles_int;
 };
 
 #if defined (WIN32)
@@ -867,7 +893,14 @@ VALUE rCORBA_ORB_lookup_value_factory(VALUE /*self*/, VALUE id)
 
 VALUE R2CSigGuard::c_signums = Qnil;
 int R2CSigGuard::c_nsig = 0;
-std::unique_ptr<ACE_SIGACTION> R2CSigGuard::c_sa;
+std::unique_ptr<ACE_SIGACTION[]> R2CSigGuard::c_sa;
+std::vector<R2CSigGuard*> R2CSigGuard::c_guards;
+
+ACE_Sig_Handler& R2CSigGuard::sig_handler ()
+{
+  static ACE_Sig_Handler* handler_ = new ACE_Sig_Handler ();
+  return *handler_;
+}
 
 void R2CSigGuard::init_ ()
 {
@@ -887,114 +920,177 @@ void R2CSigGuard::init_ ()
 R2CSigGuard::R2CSigGuard(CORBA::ORB_ptr orb, bool signal_reactor)
   : m_orb (CORBA::ORB::_duplicate (orb)),
     m_signal_reactor (signal_reactor),
-    m_signal_caught (false)
+    m_notifier (*this),
+    m_signal_caught (0),
+    m_pending_any (0),
+    m_pending (),
+    m_handles_int (false)
 {
   // make sure initialization is done
   R2CSigGuard::init_ ();
 
-  // initialize sigaction to set all signals to default (recording current handlers)
-  ACE_SIGACTION sa_;
-  sa_.sa_handler = SIG_DFL;
-  ACE_OS::sigemptyset (&sa_.sa_mask);
-  sa_.sa_flags = 0;
-
-  // reset and backup all current signal handlers
-  for (int i=0; i<R2CSigGuard::c_nsig ;++i)
+  if (R2CSigGuard::c_guards.empty ())
   {
-    int signum = NUM2INT (rb_ary_entry (R2CSigGuard::c_signums, i));
-    ACE_SIGACTION* sa = &(R2CSigGuard::c_sa.get ()[i]);
-    ACE_OS::sigaction (signum, &sa_, sa);
+    // outermost guard: reset and backup all current signal handlers
+    ACE_SIGACTION sa_;
+    sa_.sa_handler = SIG_DFL;
+    ACE_OS::sigemptyset (&sa_.sa_mask);
+    sa_.sa_flags = 0;
+
+    for (int i=0; i<R2CSigGuard::c_nsig ;++i)
+    {
+      int signum = NUM2INT (rb_ary_entry (R2CSigGuard::c_signums, i));
+      ACE_SIGACTION* sa = &(R2CSigGuard::c_sa.get ()[i]);
+      ACE_OS::sigaction (signum, &sa_, sa);
+    }
   }
 
+  R2CSigGuard::c_guards.push_back (this);
+  this->route_signals_here ();
+}
+
+void R2CSigGuard::route_signals_here ()
+{
   // get array with signal numbers to handle (not DEFAULT)
   VALUE signum_arr = rb_funcall (r2tao_nsCORBA, rb_intern("handled_signals"), 0);
   // signum count
   int nsig = RARRAY_LEN (signum_arr);
   // set signal handler for handled signals
-  bool fINT = false;
+  this->m_handles_int = false;
   for (int i=0; i<nsig ;++i)
   {
     int signum = NUM2INT (rb_ary_entry (signum_arr, i));
-    fINT = fINT || (signum == SIGINT);
-    m_sig_handler.register_handler (signum, this);
+    this->m_handles_int = this->m_handles_int || (signum == SIGINT);
+    R2CSigGuard::sig_handler ().register_handler (signum, this);
   }
 
 #if defined (WIN32)
-  m_prev_guard = c_sig_guard;
-  c_sig_guard =  fINT ? this : 0;
+  c_sig_guard = this->m_handles_int ? this : nullptr;
 #endif
 }
 
 R2CSigGuard::~R2CSigGuard()
 {
-  if (this->m_signal.get ()!=0 )
+  bool const was_current = (!R2CSigGuard::c_guards.empty () && R2CSigGuard::c_guards.back () == this);
+  R2CSigGuard::c_guards.erase (std::remove (R2CSigGuard::c_guards.begin (),
+                                            R2CSigGuard::c_guards.end (),
+                                            this),
+                               R2CSigGuard::c_guards.end ());
+
+  if (R2CSigGuard::c_guards.empty ())
   {
-    // delayed signal handling for cases like ORB#perform_work()
-    m_signal->handle_exception ();
+#if defined (WIN32)
+    c_sig_guard = nullptr;
+#endif
+    // last guard: unregister and restore the original signal handlers
+    for (int i=0; i<R2CSigGuard::c_nsig ;++i)
+    {
+      int signum = NUM2INT (rb_ary_entry (R2CSigGuard::c_signums, i));
+      if (R2CSigGuard::sig_handler ().handler (signum) == this)
+      {
+        R2CSigGuard::sig_handler ().remove_handler (signum);
+      }
+      ACE_SIGACTION* sa = &(R2CSigGuard::c_sa.get ()[i]);
+      ACE_OS::sigaction (signum, sa, 0);
+    }
+    // clean up
+    ACE_OS::memset (R2CSigGuard::c_sa.get (), 0, R2CSigGuard::c_nsig * sizeof(ACE_SIGACTION));
+  }
+  else if (was_current)
+  {
+    // re-route signals to the most recent remaining guard
+    R2CSigGuard::c_guards.back ()->route_signals_here ();
   }
 
-#if defined (WIN32)
-  c_sig_guard = m_prev_guard;
-#endif
+  // make sure the reactor does not hold on to our (member) notifier
+  if (this->m_signal_reactor && !CORBA::is_nil (m_orb.in ()))
+  {
+    try
+    {
+      m_orb->orb_core ()->reactor ()->purge_pending_notifications (&this->m_notifier);
+    }
+    catch (...)
+    {
+    }
+  }
 
   // invalidate ORB
   m_orb = CORBA::ORB::_nil ();
 
-  // restore signal handlers
-  for (int i=0; i<R2CSigGuard::c_nsig ;++i)
-  {
-    int signum = NUM2INT (rb_ary_entry (R2CSigGuard::c_signums, i));
-    ACE_SIGACTION* sa = &(R2CSigGuard::c_sa.get ()[i]);
-    ACE_OS::sigaction (signum, sa, 0);
-  }
-  // clean up
-  ACE_OS::memset (R2CSigGuard::c_sa.get (), 0, R2CSigGuard::c_nsig * sizeof(ACE_SIGACTION));
+  // delayed signal handling for cases like ORB#perform_work()
+  // (and signals that arrived after the last reactor notification)
+  this->dispatch_pending ();
 }
 
 int R2CSigGuard::handle_signal (int signum,
                                 siginfo_t *,
                                 ucontext_t *)
 {
-  this->m_signal_caught = true;
-  if (this->m_signal_reactor && !CORBA::is_nil (m_orb))
+  // runs in signal context: no allocations, no Ruby
+  this->m_signal_caught = 1;
+  if (signum > 0 && signum < ACE_NSIG)
+  {
+    this->m_pending[signum] = 1;
+    this->m_pending_any = 1;
+  }
+  if (this->m_signal_reactor && !CORBA::is_nil (m_orb.in ()))
   {
     // do not handle signal here but reroute as notification to ORB reactor
-    m_orb->orb_core ()->reactor ()->notify (new Signal (signum));
-  }
-  else
-  {
-    m_signal.reset (new Signal (signum));
+    m_orb->orb_core ()->reactor ()->notify (&this->m_notifier);
   }
   return 0;
 }
 
-int R2CSigGuard::Signal::handle_exception (ACE_HANDLE)
+void R2CSigGuard::dispatch_pending ()
 {
-  r2tao_call_thread_safe (R2CSigGuard::Signal::thread_safe_invoke, this);
+  static R2TAO_RBFuncall FN_handle_signal ("handle_signal", false);
+
+  while (this->m_pending_any)
+  {
+    this->m_pending_any = 0;
+    for (int signum = 1; signum < ACE_NSIG ;++signum)
+    {
+      if (this->m_pending[signum])
+      {
+        this->m_pending[signum] = 0;
+
+        VALUE rargs = rb_ary_new2 (1);
+        rb_ary_push (rargs, INT2NUM(signum));
+        FN_handle_signal.invoke (r2tao_nsCORBA, rargs);
+        if (FN_handle_signal.has_caught_exception ())
+        {
+          rb_eval_string ("STDERR.puts $!.to_s+\"\\n\"+$!.backtrace.join(\"\\n\")");
+          rb_set_errinfo (Qnil);
+        }
+      }
+    }
+  }
+}
+
+int R2CSigGuard::Notifier::handle_exception (ACE_HANDLE)
+{
+  try
+  {
+    r2tao_call_thread_safe (R2CSigGuard::Notifier::thread_safe_invoke, this);
+  }
+  catch (...)
+  {
+  }
   return 0;
 }
 
 // invocation helper for threadsafe calling of Ruby code
-void* R2CSigGuard::Signal::thread_safe_invoke (void * arg)
+void* R2CSigGuard::Notifier::thread_safe_invoke (void * arg)
 {
-  R2CSigGuard::Signal* sig = reinterpret_cast<R2CSigGuard::Signal*> (arg);
+  R2CSigGuard::Notifier* notifier = reinterpret_cast<R2CSigGuard::Notifier*> (arg);
 
-  sig->inner_handler ();
-  return 0;
-}
-
-int R2CSigGuard::Signal::inner_handler ()
-{
-  static R2TAO_RBFuncall FN_handle_signal ("handle_signal", false);
-
-  VALUE rargs = rb_ary_new2 (1);
-  rb_ary_push (rargs, INT2NUM(m_signum));
-  FN_handle_signal.invoke (r2tao_nsCORBA, rargs);
-  if (FN_handle_signal.has_caught_exception ())
+  try
   {
-    rb_eval_string ("STDERR.puts $!.to_s+\"\\n\"+$!.backtrace.join(\"\\n\")");
+    notifier->m_guard.dispatch_pending ();
   }
-
+  catch (...)
+  {
+  }
   return 0;
 }
 
