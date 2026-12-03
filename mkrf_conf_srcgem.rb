@@ -59,7 +59,7 @@ __EOT
       # run configure with appropriate settings
       puts "Valid JacORB installation found.\n" +
            "Running 'ruby -S rake -- configure --without-jacorb --jacorb-home=#{jacorb_home}'"
-      unless system("ruby -S rake -- configure --without-jacorb --jacorb-home=#{jacorb_home}")
+      unless system('ruby', '-S', 'rake', '--', 'configure', '--without-jacorb', "--jacorb-home=#{jacorb_home}")
         puts 'Failed to configure R2CORBA'
         exit(1)
       end
@@ -149,7 +149,7 @@ __EOT
     ext_dir = File.expand_path('ext')
     # run configure with appropriate settings
     puts "Running 'rake -- configure --aceroot=#{ENV['ACE_ROOT']} --taoroot=#{ENV['TAO_ROOT']} --mpcroot=#{ENV['MPC_ROOT']} --aceinstdir=#{ext_dir}'"
-    unless system("rake -- configure --aceroot=#{ENV['ACE_ROOT']} --taoroot=#{ENV['TAO_ROOT']} --mpcroot=#{ENV['MPC_ROOT']} --aceinstdir=#{ext_dir}")
+    unless system('rake', '--', 'configure', "--aceroot=#{ENV['ACE_ROOT']}", "--taoroot=#{ENV['TAO_ROOT']}", "--mpcroot=#{ENV['MPC_ROOT']}", "--aceinstdir=#{ext_dir}")
       $stderr.puts 'Failed to configure R2CORBA'
       exit(1)
     end
@@ -174,7 +174,7 @@ __EOT
 
     # run configure with appropriate settings
     puts "Running 'rake -- configure --without-tao --aceroot=#{ace_root} --taoroot=#{tao_root} --mpcroot=#{mpc_root}'"
-    unless system("rake -- configure --without-tao --aceroot=#{ace_root} --taoroot=#{tao_root} --mpcroot=#{mpc_root}")
+    unless system('rake', '--', 'configure', '--without-tao', "--aceroot=#{ace_root}", "--taoroot=#{tao_root}", "--mpcroot=#{mpc_root}")
       puts 'Failed to configure R2CORBA'
       exit(1)
     end
