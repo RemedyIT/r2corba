@@ -21,6 +21,7 @@
 #include "tao/DynamicInterface/Unknown_User_Exception.h"
 #include "tao/debug.h"
 #include <memory>
+#include <unordered_set>
 
 #define RUBY_INVOKE_FUNC RUBY_ALLOC_FUNC
 
@@ -33,26 +34,33 @@ extern void r2tao_Init_ORB();
 extern void r2tao_Init_Typecode();
 extern void r2tao_init_Values();
 
+/*
+ * Keeps Ruby objects referenced from C++ (servants, servant locators,
+ * valuetypes, value factories) alive while TAO holds on to them.
+ *
+ * The objects are marked from the mark function of a GC-registered anchor
+ * object with rb_gc_mark(), which also *pins* them so GC.compact never
+ * moves an object whose VALUE is stored in a C++ object. Registration is
+ * by object identity (user defined #hash/#eql? are never involved).
+ * All access happens with the GVL held.
+ */
 class R2TAO_ObjectRegistry
 {
   friend class ACE_Singleton<R2TAO_ObjectRegistry, ACE_Null_Mutex>;
 private:
   R2TAO_ObjectRegistry()
-    : registry_ (Qnil)
   {
-    // create an anchoring object
-    R2TAO_ObjectRegistry::registry_anchor_ = Data_Wrap_Struct (rb_cObject, 0, R2TAO_ObjectRegistry::registry_free, this);
+    // create a (hidden) anchoring object marking all registered objects
+    R2TAO_ObjectRegistry::registry_anchor_ =
+        TypedData_Wrap_Struct (0, &R2TAO_ObjectRegistry::registry_type_, this);
     // prevent GC while Ruby lives
     rb_gc_register_address (&R2TAO_ObjectRegistry::registry_anchor_);
-    // create registry Hash
-    this->registry_ = rb_hash_new ();
-    // create an instance variable to hold registry (prevents GC since anchor is registered)
-    rb_ivar_set (R2TAO_ObjectRegistry::registry_anchor_, rb_intern ("@registry_"), this->registry_);
     R2TAO_ObjectRegistry::has_singleton_ = true;
   }
 
   static VALUE registry_anchor_;
   static bool has_singleton_;
+  static const rb_data_type_t registry_type_;
 
 public:
   ~R2TAO_ObjectRegistry()
@@ -62,45 +70,59 @@ public:
     // we may end up in a race condition
     // Just mark the registry as destroyed
     R2TAO_ObjectRegistry::has_singleton_ = false;
-    this->registry_ = Qnil;
+    this->clear_registry ();
   }
 
   void register_object (VALUE rbobj)
   {
     if (TAO_debug_level > 9)
-      ACE_DEBUG ((LM_INFO, "R2TAO (%P|%t) - R2TAO_ObjectRegistry::register_object(%@) - reg=%@\n", rbobj, this->registry_));
+      ACE_DEBUG ((LM_INFO, "R2TAO (%P|%t) - R2TAO_ObjectRegistry::register_object(%@)\n", rbobj));
 
-    if (!NIL_P(this->registry_))
+    if (!this->cleared_)
     {
-      rb_hash_aset (this->registry_, rbobj, rbobj);
+      this->registry_.insert (rbobj);
     }
     else
     {
       if (TAO_debug_level > 1)
         ACE_DEBUG ((LM_INFO, "R2TAO (%P|%t) - R2TAO_ObjectRegistry::register_object(%@) - "
-                             "not registring since registry is nil\n", rbobj));
+                             "not registering since registry is cleared\n", rbobj));
     }
   }
 
   void unregister_object (VALUE rbobj)
   {
     if (TAO_debug_level > 9)
-      ACE_DEBUG ((LM_INFO, "R2TAO (%P|%t) - R2TAO_ObjectRegistry::unregister_object(%@) - reg=%@\n", rbobj, this->registry_));
+      ACE_DEBUG ((LM_INFO, "R2TAO (%P|%t) - R2TAO_ObjectRegistry::unregister_object(%@)\n", rbobj));
 
-    if (!NIL_P(this->registry_))
+    if (!this->cleared_)
     {
-      rb_hash_delete (this->registry_, rbobj);
+      this->registry_.erase (rbobj);
     }
   }
 
   static bool has_singleton ();
 
 private:
-  VALUE   registry_;
+  std::unordered_set<VALUE> registry_;
+  bool cleared_ {};
 
   void clear_registry ()
   {
-    this->registry_ = Qnil;
+    this->cleared_ = true;
+    this->registry_.clear ();
+  }
+
+  static void registry_mark(void *ptr)
+  {
+    R2TAO_ObjectRegistry* objreg = reinterpret_cast<R2TAO_ObjectRegistry*> (ptr);
+    if (R2TAO_ObjectRegistry::has_singleton () && !objreg->cleared_)
+    {
+      for (VALUE rbobj : objreg->registry_)
+      {
+        rb_gc_mark (rbobj); // marks *and* pins
+      }
+    }
   }
 
   static void registry_free(void *ptr)
@@ -113,6 +135,12 @@ private:
       objreg->clear_registry ();
     }
   }
+};
+
+const rb_data_type_t R2TAO_ObjectRegistry::registry_type_ = {
+  "R2TAO::ObjectRegistry",
+  { R2TAO_ObjectRegistry::registry_mark, R2TAO_ObjectRegistry::registry_free, nullptr, },
+  nullptr, nullptr, 0
 };
 
 VALUE R2TAO_ObjectRegistry::registry_anchor_ = Qnil;
@@ -154,7 +182,7 @@ extern "C" R2TAO_EXPORT void Init_libr2tao()
 #endif
                    );
 
-  r2tao_nsCORBA = rb_eval_string("::R2CORBA::CORBA");
+  r2tao_nsCORBA = r2tao_pin (rb_eval_string("::R2CORBA::CORBA"));
 
   r2tao_nsCORBA_Native = rb_define_module_under (r2tao_nsCORBA, "Native");
 

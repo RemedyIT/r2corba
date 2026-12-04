@@ -148,10 +148,10 @@ void r2tao_Init_Exception()
 {
   if (r2tao_cError) return;
 
-  r2tao_cError = rb_const_get (r2tao_nsCORBA, rb_intern ("InternalError"));
+  r2tao_cError = r2tao_pin (rb_const_get (r2tao_nsCORBA, rb_intern ("InternalError")));
 
 #define GET_EXCEPTION_CLASS(NAME)\
-  r2tao_c ## NAME = rb_const_get(r2tao_nsCORBA, rb_intern(#NAME));
+  r2tao_c ## NAME = r2tao_pin (rb_const_get(r2tao_nsCORBA, rb_intern(#NAME)));
 
   GET_EXCEPTION_CLASS(SystemException);
   GET_EXCEPTION_CLASS(UserException);

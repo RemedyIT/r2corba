@@ -33,15 +33,15 @@ void r2tao_init_IORTable()
 {
   VALUE klass;
 
-  r2tao_nsIORTable = klass = rb_eval_string("::R2CORBA::IORTable::Table");
+  r2tao_nsIORTable = klass = r2tao_pin (rb_eval_string("::R2CORBA::IORTable::Table"));
 
   rb_define_method(klass, "bind", RUBY_METHOD_FUNC(r2tao_IORTable_bind), 2);
   rb_define_method(klass, "rebind", RUBY_METHOD_FUNC(r2tao_IORTable_rebind), 2);
   rb_define_method(klass, "unbind", RUBY_METHOD_FUNC(r2tao_IORTable_unbind), 1);
   rb_define_method(klass, "set_locator", RUBY_METHOD_FUNC(r2tao_IORTable_set_locator), 1);
 
-  r2tao_cIORTableNotFoundX = rb_eval_string("::R2CORBA::IORTable::NotFound");
-  r2tao_cIORTableLocator = rb_eval_string("::R2CORBA::IORTable::Locator");
+  r2tao_cIORTableNotFoundX = r2tao_pin (rb_eval_string("::R2CORBA::IORTable::NotFound"));
+  r2tao_cIORTableLocator = r2tao_pin (rb_eval_string("::R2CORBA::IORTable::Locator"));
 }
 
 //-------------------------------------------------------------------

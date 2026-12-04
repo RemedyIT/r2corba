@@ -42,7 +42,7 @@ void r2tao_init_LongDouble()
   rb_define_singleton_method(k, "size", RUBY_METHOD_FUNC(r2tao_LongDouble_size), 0);
 
   rb_require ("bigdecimal");
-  rb_cBigDecimal = rb_eval_string ("::BigDecimal");
+  rb_cBigDecimal = r2tao_pin (rb_eval_string ("::BigDecimal"));
 }
 //-------------------------------------------------------------------
 //  CORBA LongDouble methods

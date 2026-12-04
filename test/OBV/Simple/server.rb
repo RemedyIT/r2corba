@@ -96,4 +96,8 @@ if Signal.list.has_key?('USR2')
   Signal.trap('USR2', 'EXIT')
 end
 
+# objects referenced from native code (servants, value factories) must
+# survive heap compaction
+GC.compact if GC.respond_to?(:compact)
+
 orb.run

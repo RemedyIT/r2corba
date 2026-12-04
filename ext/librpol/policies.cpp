@@ -96,14 +96,14 @@ extern "C" R2TAO_POL_EXPORT void Init_librpol()
 
   validate_ID = rb_intern ("validate");
 
-  r2tao_x_InvalidPolicies = rb_const_get (r2tao_nsCORBA, rb_intern ("InvalidPolicies"));
-  r2tao_x_PolicyError = rb_const_get (r2tao_nsCORBA, rb_intern ("PolicyError"));
+  r2tao_x_InvalidPolicies = r2tao_pin (rb_const_get (r2tao_nsCORBA, rb_intern ("InvalidPolicies")));
+  r2tao_x_PolicyError = r2tao_pin (rb_const_get (r2tao_nsCORBA, rb_intern ("PolicyError")));
 
   // overloaded method(s) with full Policy support
   rb_define_method(r2tao_cORB, "create_policy", RUBY_METHOD_FUNC(rCORBA_ORB_create_policy), 2);
 
   // basic Policy class
-  r2tao_nsPolicy = k = rb_eval_string ("R2CORBA::CORBA::Policy");
+  r2tao_nsPolicy = k = r2tao_pin (rb_eval_string ("R2CORBA::CORBA::Policy"));
   rb_define_method(k, "destroy", RUBY_METHOD_FUNC(r2tao_Policy_destroy), 0);
   rb_define_method(k, "policy_type", RUBY_METHOD_FUNC(r2tao_Policy_type), 0);
   rb_define_method(k, "copy", RUBY_METHOD_FUNC(r2tao_Policy_copy), 0);
@@ -116,10 +116,10 @@ extern "C" R2TAO_POL_EXPORT void Init_librpol()
   rb_define_method(k, "_validate_connection", RUBY_METHOD_FUNC(r2tao_Object_validate_connection), 1);
 
   // policy manager and current interfaces
-  r2tao_nsPolicyManager = k = rb_eval_string ("R2CORBA::CORBA::PolicyManager");
+  r2tao_nsPolicyManager = k = r2tao_pin (rb_eval_string ("R2CORBA::CORBA::PolicyManager"));
   rb_define_method(k, "get_policy_overrides", RUBY_METHOD_FUNC(r2tao_PolicyManager_get_policy_overrides), 1);
   rb_define_method(k, "set_policy_overrides", RUBY_METHOD_FUNC(r2tao_PolicyManager_set_policy_overrides), 2);
-  r2tao_nsPolicyCurrent = k = rb_eval_string ("R2CORBA::CORBA::PolicyCurrent");
+  r2tao_nsPolicyCurrent = k = r2tao_pin (rb_eval_string ("R2CORBA::CORBA::PolicyCurrent"));
 
   // POA Policy support
   k = r2tao_nsPOA;
@@ -131,19 +131,19 @@ extern "C" R2TAO_POL_EXPORT void Init_librpol()
   rb_define_method(k, "create_servant_retention_policy", RUBY_METHOD_FUNC(r2tao_POA_create_servant_retention_policy), 1);
   rb_define_method(k, "create_request_processing_policy", RUBY_METHOD_FUNC(r2tao_POA_create_request_processing_policy), 1);
 
-  k = r2tao_nsThreadPolicy = rb_eval_string ("R2CORBA::PortableServer::ThreadPolicy");
+  k = r2tao_nsThreadPolicy = r2tao_pin (rb_eval_string ("R2CORBA::PortableServer::ThreadPolicy"));
   rb_define_method(k, "value", RUBY_METHOD_FUNC(r2tao_ThreadPolicy_value), 0);
-  k = r2tao_nsLifespanPolicy = rb_eval_string ("R2CORBA::PortableServer::LifespanPolicy");
+  k = r2tao_nsLifespanPolicy = r2tao_pin (rb_eval_string ("R2CORBA::PortableServer::LifespanPolicy"));
   rb_define_method(k, "value", RUBY_METHOD_FUNC(r2tao_LifespanPolicy_value), 0);
-  k = r2tao_nsIdUniquenessPolicy = rb_eval_string ("R2CORBA::PortableServer::IdUniquenessPolicy");
+  k = r2tao_nsIdUniquenessPolicy = r2tao_pin (rb_eval_string ("R2CORBA::PortableServer::IdUniquenessPolicy"));
   rb_define_method(k, "value", RUBY_METHOD_FUNC(r2tao_IdUniquenessPolicy_value), 0);
-  k = r2tao_nsIdAssignmentPolicy = rb_eval_string ("R2CORBA::PortableServer::IdAssignmentPolicy");
+  k = r2tao_nsIdAssignmentPolicy = r2tao_pin (rb_eval_string ("R2CORBA::PortableServer::IdAssignmentPolicy"));
   rb_define_method(k, "value", RUBY_METHOD_FUNC(r2tao_IdAssignmentPolicy_value), 0);
-  k = r2tao_nsImplicitActivationPolicy = rb_eval_string ("R2CORBA::PortableServer::ImplicitActivationPolicy");
+  k = r2tao_nsImplicitActivationPolicy = r2tao_pin (rb_eval_string ("R2CORBA::PortableServer::ImplicitActivationPolicy"));
   rb_define_method(k, "value", RUBY_METHOD_FUNC(r2tao_ImplicitActivationPolicy_value), 0);
-  k = r2tao_nsServantRetentionPolicy = rb_eval_string ("R2CORBA::PortableServer::ServantRetentionPolicy");
+  k = r2tao_nsServantRetentionPolicy = r2tao_pin (rb_eval_string ("R2CORBA::PortableServer::ServantRetentionPolicy"));
   rb_define_method(k, "value", RUBY_METHOD_FUNC(r2tao_ServantRetentionPolicy_value), 0);
-  k = r2tao_nsRequestProcessingPolicy = rb_eval_string ("R2CORBA::PortableServer::RequestProcessingPolicy");
+  k = r2tao_nsRequestProcessingPolicy = r2tao_pin (rb_eval_string ("R2CORBA::PortableServer::RequestProcessingPolicy"));
   rb_define_method(k, "value", RUBY_METHOD_FUNC(r2tao_RequestProcessingPolicy_value), 0);
 
   k = rb_eval_string ("R2CORBA::BiDirPolicy::BidirectionalPolicy");

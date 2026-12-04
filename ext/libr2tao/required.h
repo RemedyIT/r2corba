@@ -50,6 +50,18 @@ extern "C" {
 # include <ruby/thread.h>
 #endif
 
+/*
+ * Keep a Ruby object referenced from a C/C++ global alive *and* unmovable
+ * (GC.compact would otherwise leave the global pointing at a moved
+ * object). Returns its argument.
+ */
+inline VALUE r2tao_pin (VALUE v)
+{
+  if (!SPECIAL_CONST_P (v))
+    rb_gc_register_mark_object (v);
+  return v;
+}
+
 extern R2TAO_EXPORT VALUE r2tao_nsCORBA;
 
 extern R2TAO_EXPORT VALUE r2tao_nsCORBA_Native;

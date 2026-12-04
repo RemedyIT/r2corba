@@ -91,7 +91,7 @@ r2tao_Init_Object()
   objref_ID = rb_intern ("objref_");
 
   // CORBA::Object
-  r2corba_cObject = rb_eval_string ("::R2CORBA::CORBA::Object");
+  r2corba_cObject = r2tao_pin (rb_eval_string ("::R2CORBA::CORBA::Object"));
   // CORBA::Native::Object
   klass = r2tao_cObject =
     rb_define_class_under(r2tao_nsCORBA_Native, "Object", rb_cObject);
@@ -130,7 +130,7 @@ r2tao_Init_Object()
   r2tao_OUT_ARG = NUM2INT (rb_eval_string ("R2CORBA::CORBA::ARG_OUT"));
 
   // R2CORBA::CORBA::Request
-  r2corba_nsRequest = rb_eval_string ("R2CORBA::CORBA::Request");
+  r2corba_nsRequest = r2tao_pin (rb_eval_string ("R2CORBA::CORBA::Request"));
   // create anonymous class for wrapping CORBA::Request
   klass = r2tao_cRequest = rb_class_new (rb_cObject);
   rb_global_variable (&r2tao_cRequest); // pin it down so GC doesn't get it
