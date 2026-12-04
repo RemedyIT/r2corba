@@ -18,32 +18,61 @@
 #include <tao/UserException.h>
 #include "tao/DynamicInterface/Unknown_User_Exception.h"
 
+#include <exception>
+
 /*
  * see 19.16 "Mapping for Exception Types" and 19.22 "Handling Exceptions".
  *
+ * Ruby exceptions are raised by longjmp(). Raising from inside a C++ catch
+ * handler leaves the handler without ever finishing it, which leaks the C++
+ * exception object and is undefined behaviour (and breaks MSVC's exception
+ * handling state). R2TAO_TRY/R2TAO_CATCH therefore only capture the C++
+ * exception in the handler and raise the Ruby exception *after* the handler
+ * has completed and the exception object has been released.
+ *
+ * Code inside an R2TAO_TRY block that needs to raise a specific Ruby
+ * exception from a C++ catch handler must throw R2TAO_RubyException instead
+ * of calling rb_exc_raise() directly.
  */
-#define R2TAO_TRY   try
+#define R2TAO_TRY \
+  { \
+    ::std::exception_ptr r2tao_eptr_; \
+    try
+
 #define R2TAO_CATCH \
-  catch (const CORBA::SystemException& sex) \
-  { \
-    r2tao_sysex(sex); \
-  } \
-  catch (const CORBA::UnknownUserException& uex) \
-  { \
-    r2tao_unknown_userex (uex); \
-  } \
-  catch (const CORBA::UserException& uex) \
-  { \
-    r2tao_userex (uex); \
-  } \
-  catch (const CORBA::Exception& cex) \
-  { \
-    r2tao_corbaex (cex); \
-  } \
-  catch (...) \
-  { \
-    r2tao_anyex (); \
+    catch (...) \
+    { \
+      r2tao_eptr_ = ::std::current_exception (); \
+    } \
+    if (r2tao_eptr_) \
+      r2tao_raise_exception (::std::move (r2tao_eptr_)); \
   }
+
+/*
+ * Carries a Ruby exception (instance or exception class) through C++ stack
+ * unwinding up to R2TAO_CATCH. The VALUE is registered with the GC while the
+ * carrier lives on the (non-scanned) C++ exception heap.
+ */
+class R2TAO_EXPORT R2TAO_RubyException
+{
+public:
+  explicit R2TAO_RubyException (VALUE exc);
+  R2TAO_RubyException (const R2TAO_RubyException& other);
+  ~R2TAO_RubyException ();
+  R2TAO_RubyException& operator= (const R2TAO_RubyException&) = delete;
+
+  VALUE value () const { return this->exc_; }
+
+private:
+  VALUE exc_;
+};
+
+/* raise the Ruby equivalent of a captured C++ exception (does not return) */
+extern R2TAO_EXPORT void r2tao_raise_exception (::std::exception_ptr eptr);
+
+/* convert a CORBA exception to a Ruby exception instance (does not raise
+ * unless the conversion itself fails) */
+extern R2TAO_EXPORT VALUE r2tao_corba_exception_to_ruby (const CORBA::Exception& ex);
 
 /* check environment argument and raise if need.*/
 extern R2TAO_EXPORT void r2tao_sysex(const CORBA::SystemException& ex);

@@ -16,6 +16,7 @@
 #include "tao/corba.h"
 #include "tao/AnyTypeCode/Any.h"
 #include "tao/AnyTypeCode/Any_Unknown_IDL_Type.h"
+#include <memory>
 
 VALUE r2tao_cError = 0;
 R2TAO_EXPORT VALUE r2tao_cSystemException;
@@ -88,45 +89,55 @@ R2TAO_EXPORT void r2tao_unknown_userex(const CORBA::UnknownUserException& ex)
 
 R2TAO_EXPORT void r2tao_userex(const CORBA::UserException& ex)
 {
-  try
+  // only way to convert these exceptions to Ruby
+  // is to marshal them, encapsulate in an any and
+  // from there demarshal them into a Ruby version of
+  // the exception
+  // NOTE: this does not work on UserExceptions from TAO
+  // core pseudo objects (like POA) since no marshaling
+  // code is generated for these.
+  VALUE exc = Qnil;
   {
-    // only way to convert these exceptions to Ruby
-    // is to marshal them, encapsulate in an any and
-    // from there demarshal them into a Ruby version of
-    // the exception
-    // NOTE: this does not work on UserExceptions from TAO
-    // core pseudo objects (like POA) since no marshaling
-    // code is generated for these.
-    TAO_OutputCDR outstrm;
-    ex._tao_encode (outstrm);
-    TAO_InputCDR instrm (outstrm);
-    TAO::Unknown_IDL_Type *any_impl = nullptr;
-    ACE_NEW_NORETURN (any_impl,
-                    TAO::Unknown_IDL_Type (ex._tao_type ()));
-    if (!any_impl)
-    {
-      X_CORBA (NO_MEMORY);
-    }
-    any_impl->_tao_decode (instrm);
+    std::unique_ptr<CORBA::Exception> conv_ex;
+    bool conv_failed = false;
     CORBA::Any any_;
-    any_.replace (any_impl);
+    try
+    {
+      TAO_OutputCDR outstrm;
+      ex._tao_encode (outstrm);
+      TAO_InputCDR instrm (outstrm);
+      TAO::Unknown_IDL_Type *any_impl = nullptr;
+      ACE_NEW_THROW_EX (any_impl,
+                        TAO::Unknown_IDL_Type (ex._tao_type ()),
+                        CORBA::NO_MEMORY ());
+      any_.replace (any_impl);
+      any_impl->_tao_decode (instrm);
+    }
+    // marshaling/unmarshaling the exceptions might raise (system) exceptions;
+    // never raise a Ruby exception from inside a C++ catch handler
+    catch (const CORBA::Exception& cex)
+    {
+      conv_ex.reset (cex._tao_duplicate ());
+    }
+    catch (...)
+    {
+      conv_failed = true;
+    }
 
-    VALUE exc = r2tao_Any2Ruby(any_, ex._tao_type (), Qnil, Qnil);
-    rb_exc_raise(exc);
-  }
-  // marshaling/unmarshaling the exceptions might raise (system) exceptions
-  catch (const CORBA::SystemException& ex)
-  {
-    sysexc_raise(ex);
-  }
-  catch (const CORBA::Exception& ex)
-  {
-    r2tao_corbaex(ex);
-  }
-  catch (...)
-  {
-    r2tao_anyex();
-  }
+    if (conv_ex)
+    {
+      exc = r2tao_corba_exception_to_ruby (*conv_ex);
+    }
+    else if (conv_failed)
+    {
+      exc = rb_exc_new_cstr (r2tao_cError, "Unknown exception raised");
+    }
+    else
+    {
+      exc = r2tao_Any2Ruby(any_, ex._tao_type (), Qnil, Qnil);
+    }
+  } // release C++ resources before raising
+  rb_exc_raise(exc);
 }
 
 R2TAO_EXPORT void r2tao_corbaex(const CORBA::Exception& ex)
@@ -141,6 +152,104 @@ R2TAO_EXPORT void r2tao_anyex()
   VALUE exc = rb_funcall(r2tao_cError, rb_intern("new"), 1,
                          rb_str_new2 ("Unknown exception raised"));
   rb_exc_raise(exc);
+}
+
+//-------------------------------------------------------------------
+//  Raising Ruby exceptions for captured C++ exceptions
+//
+//===================================================================
+
+R2TAO_RubyException::R2TAO_RubyException (VALUE exc)
+  : exc_ (exc)
+{
+  rb_gc_register_address (&this->exc_);
+}
+
+R2TAO_RubyException::R2TAO_RubyException (const R2TAO_RubyException& other)
+  : exc_ (other.exc_)
+{
+  rb_gc_register_address (&this->exc_);
+}
+
+R2TAO_RubyException::~R2TAO_RubyException ()
+{
+  rb_gc_unregister_address (&this->exc_);
+}
+
+static VALUE r2tao_raise_corba_exception_i (VALUE arg)
+{
+  const CORBA::Exception& ex = *reinterpret_cast<const CORBA::Exception*> (arg);
+
+  if (const CORBA::SystemException* sex = dynamic_cast<const CORBA::SystemException*> (&ex))
+    r2tao_sysex (*sex);
+  else if (const CORBA::UnknownUserException* uuex = dynamic_cast<const CORBA::UnknownUserException*> (&ex))
+    r2tao_unknown_userex (*uuex);
+  else if (const CORBA::UserException* uex = dynamic_cast<const CORBA::UserException*> (&ex))
+    r2tao_userex (*uex);
+  else
+    r2tao_corbaex (ex);
+  return Qnil;
+}
+
+R2TAO_EXPORT VALUE r2tao_corba_exception_to_ruby (const CORBA::Exception& ex)
+{
+  // the r2tao_xxx functions above raise; run them protected and pick up
+  // the resulting Ruby exception instead of letting it longjmp past our caller
+  int state = 0;
+  rb_protect (r2tao_raise_corba_exception_i,
+              reinterpret_cast<VALUE> (&ex),
+              &state);
+  VALUE rexc = rb_errinfo ();
+  rb_set_errinfo (Qnil);
+  if (NIL_P (rexc))
+  {
+    rexc = rb_exc_new_cstr (r2tao_cError, ex._rep_id ());
+  }
+  return rexc;
+}
+
+R2TAO_EXPORT void r2tao_raise_exception (::std::exception_ptr eptr)
+{
+  VALUE rexc = Qnil;
+  {
+    std::unique_ptr<CORBA::Exception> cex;
+    bool unknown = false;
+
+    try
+    {
+      std::rethrow_exception (eptr);
+    }
+    catch (const R2TAO_RubyException& rex)
+    {
+      rexc = rex.value ();
+    }
+    catch (const CORBA::Exception& ex)
+    {
+      cex.reset (ex._tao_duplicate ());
+    }
+    catch (...)
+    {
+      unknown = true;
+    }
+    // release the captured C++ exception object
+    eptr = nullptr;
+
+    if (cex)
+    {
+      rexc = r2tao_corba_exception_to_ruby (*cex);
+    }
+    else if (unknown)
+    {
+      rexc = rb_exc_new_cstr (r2tao_cError, "Unknown exception raised");
+    }
+  } // all C++ objects are released here
+
+  if (RB_TYPE_P (rexc, T_CLASS))
+  {
+    rexc = rb_class_new_instance (0, nullptr, rexc);
+  }
+  RB_GC_GUARD (rexc);
+  rb_exc_raise (rexc);
 }
 
 
