@@ -26,7 +26,7 @@ module R2CORBA
 
         begin
           self.orb_.create_policy(type.to_i, val)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -38,7 +38,7 @@ module R2CORBA
 
         begin
           pol = self.objref_._get_policy(policy_type)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
         raise CORBA::INV_POLICY if CORBA.is_nil(pol) # provide spec compliance
@@ -49,7 +49,7 @@ module R2CORBA
 
         begin
           CORBA::Object._wrap_native(self.objref_._set_policy_overrides(policies, set_add))
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -59,7 +59,7 @@ module R2CORBA
 
         begin
           self.objref_._get_policy_overrides(types)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -69,7 +69,7 @@ module R2CORBA
 
         begin
           self.objref_._validate_connection(inconsistent_policies)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end

@@ -192,7 +192,7 @@ module R2CORBA
 
         begin
           self.tc_.equal(tc.tc_)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -202,7 +202,7 @@ module R2CORBA
 
         begin
           self.tc_.equivalent(tc.tc_)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -210,7 +210,7 @@ module R2CORBA
       def id
         begin
           self.tc_.id
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -218,7 +218,7 @@ module R2CORBA
       def name
         begin
           self.tc_.name
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -226,7 +226,7 @@ module R2CORBA
       def member_count
         begin
           self.tc_.member_count
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -234,7 +234,7 @@ module R2CORBA
       def member_name(index)
         begin
           self.tc_.member_name(index.to_i)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -242,7 +242,7 @@ module R2CORBA
       def member_type(index)
         begin
           CORBA::TypeCode.from_native(self.tc_.member_type(index.to_i))
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -258,7 +258,7 @@ module R2CORBA
       def default_index
         begin
           self.tc_.default_index
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -266,7 +266,7 @@ module R2CORBA
       def length
         begin
           self.tc_.length
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -278,7 +278,7 @@ module R2CORBA
       def fixed_digits
         begin
           self.tc_.fixed_digits
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -286,7 +286,7 @@ module R2CORBA
       def fixed_scale
         begin
           self.tc_.fixed_scale
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -294,7 +294,7 @@ module R2CORBA
       def member_visibility(index)
         begin
           self.tc_.member_visibility(index.to_i)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -302,7 +302,7 @@ module R2CORBA
       def type_modifier
         begin
           self.tc_.type_modifier
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end

@@ -105,3 +105,8 @@ class NativeException
     self.method_missing_corba_backup
   end
 end
+
+module R2CORBA
+  # used by the shared (common) code to rescue native (Java) ORB exceptions
+  NativeException = ::NativeException unless const_defined?(:NativeException, false)
+end

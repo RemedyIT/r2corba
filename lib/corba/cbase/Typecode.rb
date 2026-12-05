@@ -16,7 +16,7 @@ module R2CORBA
       def kind
         begin
           self.tc_.kind
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -24,7 +24,7 @@ module R2CORBA
       def member_label(index)
         begin
           self.tc_.member_label(index.to_i)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -33,7 +33,7 @@ module R2CORBA
         def initialize(id)
           begin
             @tc_ = CORBA::Native::TypeCode.create_recursive_tc(id)
-          rescue ::NativeException
+          rescue R2CORBA::NativeException
             CORBA::Exception.native2r($!)
           end
         end
@@ -46,7 +46,7 @@ module R2CORBA
           else
             begin
               @tc_ = CORBA::Native::TypeCode.create_tc(TK_STRING, args.shift.to_i)
-            rescue ::NativeException
+            rescue R2CORBA::NativeException
               CORBA::Exception.native2r($!)
             end
           end
@@ -60,7 +60,7 @@ module R2CORBA
           else
             begin
               @tc_ = CORBA::Native::TypeCode.create_tc(TK_WSTRING, args.shift.to_i)
-            rescue ::NativeException
+            rescue R2CORBA::NativeException
               CORBA::Exception.native2r($!)
             end
           end
@@ -75,7 +75,7 @@ module R2CORBA
             digits, scale = args
             begin
               @tc_ = CORBA::Native::TypeCode.create_tc(TK_FIXED, digits.to_i, scale.to_i)
-            rescue ::NativeException
+            rescue R2CORBA::NativeException
               CORBA::Exception.native2r($!)
             end
           end
@@ -92,7 +92,7 @@ module R2CORBA
 
             begin
               @tc_ = CORBA::Native::TypeCode.create_tc(TK_SEQUENCE, bound.to_i, element_tc.tc_)
-            rescue ::NativeException
+            rescue R2CORBA::NativeException
               CORBA::Exception.native2r($!)
             end
           end
@@ -116,7 +116,7 @@ module R2CORBA
             end
             begin
               @tc_ = CORBA::Native::TypeCode.create_tc(TK_ARRAY, this_len.to_i, content_tc.tc_)
-            rescue ::NativeException
+            rescue R2CORBA::NativeException
               CORBA::Exception.native2r($!)
             end
           end
@@ -141,7 +141,7 @@ module R2CORBA
 
             begin
               @tc_ = CORBA::Native::TypeCode.create_tc(TK_ALIAS, id.to_s, name.to_s, orig_tc.tc_)
-            rescue ::NativeException
+            rescue R2CORBA::NativeException
               CORBA::Exception.native2r($!)
             end
             @type = type
@@ -188,7 +188,7 @@ module R2CORBA
                                               CORBA::VT_MODIFIERS[modifier],
                                               base.nil? ? nil : base.tc_,
                                               members)
-          rescue ::NativeException
+          rescue R2CORBA::NativeException
             CORBA::Exception.native2r($!)
           end
         end
@@ -203,7 +203,7 @@ module R2CORBA
                                               CORBA::VT_MODIFIERS[modifier],
                                               base.nil? ? nil : base.tc_,
                                               members)
-          rescue ::NativeException
+          rescue R2CORBA::NativeException
             CORBA::Exception.native2r($!)
           end
         end
@@ -221,7 +221,7 @@ module R2CORBA
 
             begin
               @tc_ = CORBA::Native::TypeCode.create_tc(TK_VALUE_BOX, id.to_s, name.to_s, boxed_tc.tc_)
-            rescue ::NativeException
+            rescue R2CORBA::NativeException
               CORBA::Exception.native2r($!)
             end
             @type = type
@@ -242,7 +242,7 @@ module R2CORBA
             id, name, type = args
             begin
               @tc_ = CORBA::Native::TypeCode.create_tc(TK_OBJREF, id.to_s, name.to_s)
-            rescue ::NativeException
+            rescue R2CORBA::NativeException
               CORBA::Exception.native2r($!)
             end
             @type = type
@@ -261,7 +261,7 @@ module R2CORBA
             id, name, type = args
             begin
               @tc_ = CORBA::Native::TypeCode.create_tc(TK_ABSTRACT_INTERFACE, id.to_s, name.to_s)
-            rescue ::NativeException
+            rescue R2CORBA::NativeException
               CORBA::Exception.native2r($!)
             end
             @type = type
@@ -302,7 +302,7 @@ module R2CORBA
         def _create_tc(id, name, members)
           begin
             CORBA::Native::TypeCode.create_tc(TK_STRUCT, id.to_s, name.to_s, members)
-          rescue ::NativeException
+          rescue R2CORBA::NativeException
             CORBA::Exception.native2r($!)
           end
         end
@@ -314,7 +314,7 @@ module R2CORBA
         def _create_tc(id, name, members)
           begin
             CORBA::Native::TypeCode.create_tc(TK_EXCEPT, id.to_s, name.to_s, members)
-          rescue ::NativeException
+          rescue R2CORBA::NativeException
             CORBA::Exception.native2r($!)
           end
         end
@@ -371,7 +371,7 @@ module R2CORBA
         def _create_tc(id, name, disctc, members)
           begin
             CORBA::Native::TypeCode.create_tc(TK_UNION, id.to_s, name.to_s, disctc.tc_, members)
-          rescue ::NativeException
+          rescue R2CORBA::NativeException
             CORBA::Exception.native2r($!)
           end
         end
@@ -392,7 +392,7 @@ module R2CORBA
             @range = (0...@members.size).freeze
             begin
               @tc_ = CORBA::Native::TypeCode.create_tc(TK_ENUM, id.to_s, name.to_s, @members)
-            rescue ::NativeException
+            rescue R2CORBA::NativeException
               CORBA::Exception.native2r($!)
             end
             super(id)

@@ -88,7 +88,7 @@ module R2CORBA
 
         begin
           self._wrap_native(self.objref_._duplicate)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -106,7 +106,7 @@ module R2CORBA
 
         begin
           self.objref_._is_a(logical_type_id)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -117,7 +117,7 @@ module R2CORBA
 
         begin
           self.objref_._non_existent
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -129,7 +129,7 @@ module R2CORBA
 
         begin
           self.objref_._is_equivalent(other_object)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -141,7 +141,7 @@ module R2CORBA
 
         begin
           self.objref_._hash(maximum)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -155,7 +155,7 @@ module R2CORBA
         ## ask the remote side
         begin
           self.objref_._repository_id
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -191,7 +191,7 @@ module R2CORBA
 
         begin
           CORBA::Object._wrap_native(self.objref_._get_component)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -202,7 +202,7 @@ module R2CORBA
 
         begin
           CORBA::ORB._wrap_native(self.objref_._get_orb)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
@@ -212,7 +212,7 @@ module R2CORBA
 
         begin
           self.objref_._request(operation.to_s)
-        rescue ::NativeException
+        rescue R2CORBA::NativeException
           CORBA::Exception.native2r($!)
         end
       end
