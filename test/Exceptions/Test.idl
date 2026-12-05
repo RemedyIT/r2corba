@@ -38,6 +38,10 @@ module Test
 
     readonly attribute long myResult raises (ExOne);
 
+    /// Servant returns a value of the wrong type; must map to a
+    /// system exception without crashing the server
+    long bad_result ();
+
     /// A method to shutdown the ORB
     /**
      * This method is used to simplify the test shutdown process

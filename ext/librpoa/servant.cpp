@@ -45,8 +45,6 @@ static ID repo_Ids;
 static ID get_operation_sig_ID;
 static ID include_ID;
 
-static ID interface_repository_id_ID;
-
 static R2TAO_RBFuncall FN_narrow ("_narrow");
 
 static VALUE ID_arg_list;
@@ -91,8 +89,6 @@ void r2tao_init_Servant()
   repo_Ids = rb_intern ("Ids");
   get_operation_sig_ID = rb_intern("get_operation_signature");
   include_ID = rb_intern ("include?");
-
-  interface_repository_id_ID = rb_intern ("_interface_repository_id");
 
   r2tao_cDynamicImp = klass = rb_eval_string("::R2CORBA::PortableServer::DynamicImplementation");
   rb_define_alloc_func (r2tao_cDynamicImp, srv_alloc);
@@ -501,7 +497,8 @@ void* DSI_Servant::thread_safe_invoke (void * arg)
   ThreadSafeArg* tca = reinterpret_cast<ThreadSafeArg*> (arg);
 
   try {
-    tca->servant_->inner_invoke (tca->request_);
+    // never let a Ruby exception longjmp through TAO's upcall stack frames
+    r2tao_protected_call ([tca] () { tca->servant_->inner_invoke (tca->request_); });
   }
   catch (const CORBA::SystemException& ex) {
     return ex._tao_duplicate ();
@@ -669,24 +666,9 @@ void DSI_Servant::invoke_DSI (CORBA::ServerRequest_ptr request)
       }
     }
 
-    if (rb_obj_is_kind_of(rexc, r2tao_cSystemException) == Qtrue)
-    {
-      VALUE rid = rb_funcall (rexc, interface_repository_id_ID, 0);
-      CORBA::SystemException* _exc = TAO::create_system_exception (RSTRING_PTR (rid));
-
-      _exc->minor (
-        static_cast<CORBA::ULong> (NUM2ULONG (rb_iv_get (rexc, "@minor"))));
-      _exc->completed (
-        static_cast<CORBA::CompletionStatus> (NUM2ULONG (rb_iv_get (rexc, "@completed"))));
-
-      std::unique_ptr<CORBA::SystemException> e_ptr(_exc);
-      _exc->_raise ();
-    }
-    else
-    {
-      rb_eval_string ("STDERR.puts $!.to_s+\"\\n\"+$!.backtrace.join(\"\\n\")");
-      throw ::CORBA::UNKNOWN (0, CORBA::COMPLETED_MAYBE);
-    }
+    // map system exceptions; report and map anything else to UNKNOWN
+    rb_set_errinfo (Qnil);
+    r2tao_throw_corba_exception_for (rexc);
   }
   else
   {
@@ -898,28 +880,9 @@ void DSI_Servant::invoke_SI (CORBA::ServerRequest_ptr request)
         }
       }
 
-      if (rb_obj_is_kind_of(rexc, r2tao_cSystemException) == Qtrue)
-      {
-        VALUE rid = rb_funcall (rexc, interface_repository_id_ID, 0);
-        CORBA::SystemException* _exc = TAO::create_system_exception (RSTRING_PTR (rid));
-
-        if (TAO_debug_level > 9)
-          ACE_DEBUG ((LM_INFO, "R2TAO (%P|%t) - Servant::invoke_SI(%C) returning system exception %C\n",
-                               request->operation (), RSTRING_PTR (rid)));
-
-        _exc->minor (
-          static_cast<CORBA::ULong> (NUM2ULONG (rb_iv_get (rexc, "@minor"))));
-        _exc->completed (
-          static_cast<CORBA::CompletionStatus> (NUM2ULONG (rb_iv_get (rexc, "@completed"))));
-
-        std::unique_ptr<CORBA::SystemException> e_ptr(_exc);
-        _exc->_raise ();
-      }
-      else
-      {
-        rb_eval_string ("STDERR.puts $!.to_s+\"\\n\"+$!.backtrace.join(\"\\n\")");
-        throw ::CORBA::UNKNOWN (0, CORBA::COMPLETED_MAYBE);
-      }
+      // map system exceptions; report and map anything else to UNKNOWN
+      rb_set_errinfo (Qnil);
+      r2tao_throw_corba_exception_for (rexc);
     }
     else
     {
