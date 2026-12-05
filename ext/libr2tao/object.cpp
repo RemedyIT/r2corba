@@ -550,7 +550,7 @@ class R2TAO_Request_BlockedRegionCaller
 public:
   R2TAO_Request_BlockedRegionCaller (CORBA::Request_ptr req)
     : req_ (req) {}
-  virtual ~R2TAO_Request_BlockedRegionCaller () noexcept(false);
+  virtual ~R2TAO_Request_BlockedRegionCaller ();
 
   VALUE call ();
 
@@ -559,6 +559,10 @@ public:
 protected:
   VALUE  execute ();
 
+  // rethrow a CORBA exception captured while the GVL was released;
+  // called from call() once the GVL has been reacquired
+  virtual void check_exception ();
+
   virtual VALUE do_exec () = 0;
 
   CORBA::Request_ptr req_;
@@ -566,25 +570,31 @@ protected:
   CORBA::Exception* corba_ex_ {};
 };
 
-R2TAO_Request_BlockedRegionCaller::~R2TAO_Request_BlockedRegionCaller() noexcept(false)
+R2TAO_Request_BlockedRegionCaller::~R2TAO_Request_BlockedRegionCaller()
+{
+  delete this->corba_ex_;
+}
+
+void R2TAO_Request_BlockedRegionCaller::check_exception ()
 {
   if (this->exception_)
   {
-    if (corba_ex_)
+    this->exception_ = false;
+    std::unique_ptr<CORBA::Exception> e_ptr (this->corba_ex_);
+    this->corba_ex_ = nullptr;
+    if (e_ptr)
     {
-      std::unique_ptr<CORBA::Exception> e_ptr(corba_ex_);
-      corba_ex_->_raise ();
+      e_ptr->_raise ();
     }
-    else
-    {
-      throw ::CORBA::UNKNOWN ();
-    }
+    throw ::CORBA::UNKNOWN ();
   }
 }
 
 VALUE R2TAO_Request_BlockedRegionCaller::call ()
 {
-  return r2tao_blocking_call (R2TAO_Request_BlockedRegionCaller::blocking_func_exec, this);
+  VALUE rc = r2tao_blocking_call (R2TAO_Request_BlockedRegionCaller::blocking_func_exec, this);
+  this->check_exception ();
+  return rc;
 }
 
 VALUE R2TAO_Request_BlockedRegionCaller::blocking_func_exec (void *arg)
