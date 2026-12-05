@@ -290,6 +290,16 @@ R2TAO_EXPORT void* r2tao_call_thread_safe (void *(*func)(void *), void *data)
 #if defined (R2TAO_THREAD_SAFE)
   if (!R2TAO_GVLGuard::gvl_locked ())
   {
+    // Ruby code can only run on threads created by Ruby; calling
+    // rb_thread_call_with_gvl() from any other thread (e.g. a TAO
+    // thread-per-connection, thread pool or AMI thread) aborts the process.
+    if (!ruby_native_thread_p ())
+    {
+      ACE_ERROR ((LM_ERROR,
+                  "R2TAO (%P|%t) - upcall into Ruby from a thread not created by Ruby is not supported; "
+                  "use the reactive ORB concurrency model and run the ORB from Ruby threads\n"));
+      throw ::CORBA::INTERNAL (0, CORBA::COMPLETED_NO);
+    }
     r2tao_gvl_call_arg<void*(*)(void*)> arg(func, data);
     return rb_thread_call_with_gvl(r2tao_call_with_gvl, &arg);
   }

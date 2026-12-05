@@ -409,7 +409,15 @@ void DSI_Servant::register_with_servant ()
 
 void DSI_Servant::cleanup_servant ()
 {
-  r2tao_call_thread_safe (DSI_Servant::thread_safe_cleanup, this);
+  // called from the destructor; must not throw
+  try
+  {
+    r2tao_call_thread_safe (DSI_Servant::thread_safe_cleanup, this);
+  }
+  catch (...)
+  {
+    ACE_ERROR ((LM_ERROR, "R2TAO (%P|%t) - Servant::cleanup_servant(%@) - failed to detach Ruby servant\n", this));
+  }
 }
 
 void DSI_Servant::inner_cleanup_servant ()
