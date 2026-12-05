@@ -91,26 +91,28 @@ module R2CORBA
       manifest
     end
 
-    def self.define_spec(name, version, gemtype = :src, &block)
-      name += '_ext' if gemtype == :extbin && !defined?(JRUBY_VERSION)
-      name = "#{name}#{R2CORBA::Config.rb_ver_major}#{R2CORBA::Config.rb_ver_minor}" if (gemtype == :extbin || (gemtype == :bin && ENV['FULL_BINGEM'])) && !defined?(JRUBY_VERSION)
+    # create the basic gemspec (name and platform depend on the gem type)
+    def self.base_spec(name, version, gemtype = :src)
+      unless defined?(JRUBY_VERSION)
+        name += '_ext' if gemtype == :extbin
+        name = "#{name}#{R2CORBA::Config.rb_ver_major}#{R2CORBA::Config.rb_ver_minor}" if gemtype == :extbin || (gemtype == :bin && ENV['FULL_BINGEM'])
+      end
       gemspec = ::Gem::Specification.new(name, version.dup)
       if gemtype == :bin || gemtype == :extbin
         gemspec.platform = defined?(JRUBY_VERSION) ? ::Gem::Platform.new('universal-java') : ::Gem::Platform::CURRENT
       end
+      gemspec
+    end
+
+    def self.define_spec(name, version, gemtype = :src, &block)
+      gemspec = base_spec(name, version, gemtype)
       gemspec.required_rubygems_version = ::Gem::Requirement.new('>= 0') if gemspec.respond_to? :required_rubygems_version=
       block.call(gemspec) if block_given?
       gemspec
     end
 
     def self.gem_name(name, version, gemtype = :src)
-      name += '_ext' if gemtype == :extbin &&  !defined?(JRUBY_VERSION)
-      name = "#{name}#{R2CORBA::Config.rb_ver_major}#{R2CORBA::Config.rb_ver_minor}" if (gemtype == :extbin || (gemtype == :bin && ENV['FULL_BINGEM'])) && !defined?(JRUBY_VERSION)
-      gemspec = ::Gem::Specification.new(name, version.dup)
-      if gemtype == :bin || gemtype == :extbin
-        gemspec.platform = defined?(JRUBY_VERSION) ? ::Gem::Platform.new('universal-java') : ::Gem::Platform::CURRENT
-      end
-      gemspec.full_name
+      base_spec(name, version, gemtype).full_name
     end
 
     def self.build_gem(gemspec)
