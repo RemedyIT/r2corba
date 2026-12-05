@@ -742,7 +742,7 @@ module R2CORBA
         end
 
         def get_type
-          @type || CORBA::TypeCode::Valuebox.define_type(self)
+          @type ||= CORBA::TypeCode::Valuebox.define_type(self)
         end
 
         def validate(val)
