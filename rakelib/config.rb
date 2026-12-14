@@ -77,10 +77,13 @@ if (Rake::Version::MAJOR.to_i == 10 &&
   class Rake::Application
 
     def cleanup_args(argv = ARGV) # :nodoc:
-      return argv if options.r2corba_cleanup_done
+      return argv if @r2corba_cleanup_done
 
       _opt_backup = options
-      @options = OpenStruct.new
+      # parse into a scratch options object of the kind this Rake version
+      # uses (OpenStruct up to Rake 13.1, a Struct since Rake 13.2 which
+      # does not accept arbitrary attributes)
+      @options = _opt_backup.class.new
       options.rakelib = ['rakelib']
       options.trace_output = $stderr
 
@@ -94,7 +97,7 @@ if (Rake::Version::MAJOR.to_i == 10 &&
         end.parse!(argv)
       ensure
         @options = _opt_backup
-        @options.r2corba_cleanup_done = true
+        @r2corba_cleanup_done = true
       end
     end
 
