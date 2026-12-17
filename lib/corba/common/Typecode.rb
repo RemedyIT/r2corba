@@ -161,7 +161,7 @@ module R2CORBA
               rtc = TypeCode::Valuetype.new(ntc)
             end
           when TK_NATIVE
-            raise CORBA::NO_IMPLEMENT.new('typecode #{native_kind(ntc)} not supported', 0, CORBA::COMPLETED_NO)
+            raise CORBA::NO_IMPLEMENT.new("typecode #{native_kind(ntc)} not supported", 0, CORBA::COMPLETED_NO)
           else
             raise CORBA::MARSHAL.new("unknown kind [#{native_kind(ntc)}]", 0, CORBA::COMPLETED_NO)
           end
